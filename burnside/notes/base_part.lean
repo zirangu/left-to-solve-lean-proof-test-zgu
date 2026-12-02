@@ -1,0 +1,227 @@
+
+/-! ## Base case (Proposition 4.1) -/
+
+def can0 : ℕ → F → F := fun _ A => A
+def Rel0 : ℕ → Set F := fun i =>
+  if i = 0 then {1}
+  else if i = 1 then {y | ∃ x : F, y = x ^ nE ∧ CycRed y ∧ x.toWord.length = 1}
+  else ∅
+
+lemma clo0 : Clo Rel0 0 = ⊥ := by
+  unfold Clo
+  have : (⋃ j ∈ Finset.range (0 + 1), Rel0 j) = {1} := by
+    ext x; simp [Rel0]
+  rw [this, eq_bot_iff]
+  apply Subgroup.normalClosure_le_normal
+  simp
+
+lemma toWord_mk_of_isReduced {L : List (Fin 2 × Bool)} (h : FreeGroup.IsReduced L) :
+    (FreeGroup.mk L).toWord = L := by
+  rw [FreeGroup.toWord_mk, h.reduce_eq]
+
+lemma pow_toWord_ne_nil {a : F} (ha : a ≠ 1) {m : ℕ} (hm : m ≠ 0) : (a ^ m).toWord ≠ [] := by
+  intro h
+  have : a ^ m = 1 := by rw [← FreeGroup.toWord_eq_nil_iff]; exact h
+  exact ha ((pow_eq_one_iff.mp this).resolve_right hm)
+
+lemma freeMod_one (Rel : ℕ → Set F) (α i : ℕ) (hα : α ≠ 0) : FreeMod Rel α i 1 := by
+  intro a ha _ hinf
+  have : (a ^ α).toWord = [] := List.eq_nil_of_infix_nil (by simpa using hinf)
+  exact pow_toWord_ne_nil ha.1 hα this
+
+lemma canTri_one (Rel : ℕ → Set F) (i : ℕ) : CanTri Rel i 1 1 1 := by
+  refine ⟨freeMod_one _ _ _ (by norm_num [tau]), freeMod_one _ _ _ (by norm_num [tau]),
+    freeMod_one _ _ _ (by norm_num [tau]), ?_⟩
+  simp
+
+lemma can0_Can : Can can0 0 = Set.univ := by
+  ext A; simp [Can, can0]
+
+lemma base_IH6789 : IH6789 can0 Rel0 0 := by
+  refine ⟨fun A _ => rfl, fun A => rfl, fun A B => ?_, ?_⟩
+  · rw [clo0, Subgroup.mem_bot, mul_inv_eq_one]; rfl
+  · intro A _ u hu hinf hmem
+    rw [clo0, Subgroup.mem_bot] at hmem
+    have hred : FreeGroup.IsReduced u := FreeGroup.isReduced_toWord.infix hinf
+    have := toWord_mk_of_isReduced hred
+    rw [hmem, FreeGroup.toWord_one] at this
+    exact hu this.symm
+
+lemma base_IH3 : IH3 Rel0 0 := by
+  refine ⟨?_, ?_, fun j hj => absurd hj (Nat.not_lt_zero _), fun h => absurd h (by norm_num)⟩
+  · intro y hy; simp [Rel0] at hy ⊢; simp [hy]
+  · intro y hy s t hst
+    simp [Rel0] at hy
+    subst hy
+    simp at hst
+    obtain ⟨rfl, rfl⟩ := hst
+    simp [Rel0]; rfl
+
+lemma base_IH12p : IH12p can0 Rel0 0 := by
+  intro A _ a1 ha1
+  have hred : FreeGroup.IsReduced a1 := FreeGroup.isReduced_toWord.infix ha1.isInfix
+  refine ⟨FreeGroup.mk a1, 1, 1, canTri_one _ _, ?_, ?_⟩
+  · simp [toWord_mk_of_isReduced hred]
+  · simp [can0, toWord_mk_of_isReduced hred]
+
+lemma pow_eq_mk (B : F) (n : ℕ) : B ^ n = FreeGroup.mk (List.replicate n B.toWord).flatten := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [pow_succ, ih, List.replicate_succ', List.flatten_append, ← FreeGroup.mul_mk]
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, FreeGroup.mk_toWord]
+
+lemma base_IH13 : IH13 can0 Rel0 0 := by
+  intro A _
+  set L := A.toWord with hL
+  have hLred : FreeGroup.IsReduced L := FreeGroup.isReduced_toWord
+  have hconj := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically L
+  have hcred : FreeGroup.IsCyclicallyReduced (FreeGroup.reduceCyclically L) :=
+    FreeGroup.reduceCyclically.isCyclicallyReduced hLred
+  have hW : FreeGroup.IsReduced (FreeGroup.reduceCyclically.conjugator L) :=
+    hLred.infix ⟨[], _, by simpa [List.append_assoc] using hconj⟩
+  have hZ : FreeGroup.IsReduced (FreeGroup.invRev (FreeGroup.reduceCyclically.conjugator L)) :=
+    hLred.infix ⟨FreeGroup.reduceCyclically.conjugator L ++ FreeGroup.reduceCyclically L, [],
+      by simpa [List.append_assoc] using hconj⟩
+  refine ⟨0, 1, FreeGroup.mk (FreeGroup.reduceCyclically.conjugator L),
+    FreeGroup.mk (FreeGroup.invRev (FreeGroup.reduceCyclically.conjugator L)),
+    FreeGroup.mk (FreeGroup.reduceCyclically L),
+    (FreeGroup.mk (FreeGroup.reduceCyclically.conjugator L))⁻¹, ?_, ?_⟩
+  · rw [clo0, Subgroup.mem_bot, mul_inv_eq_one]
+    have hA : A = FreeGroup.mk (FreeGroup.reduceCyclically.conjugator L) *
+        FreeGroup.mk (FreeGroup.reduceCyclically L) *
+        (FreeGroup.mk (FreeGroup.reduceCyclically.conjugator L))⁻¹ := by
+      rw [FreeGroup.inv_mk, FreeGroup.mul_mk, FreeGroup.mul_mk, hconj, hL, FreeGroup.mk_toWord]
+    rw [hA]; group
+  · intro M hM
+    obtain ⟨m, rfl⟩ : ∃ m, M = m + 1 := ⟨M - 1, by omega⟩
+    have hAM : A ^ (m + 1) = FreeGroup.mk (List.replicate (m + 1) L).flatten := pow_eq_mk A _
+    have hcM : (FreeGroup.mk (FreeGroup.reduceCyclically L) ^ (m + 1 - 0)).toWord =
+        (List.replicate (m + 1) (FreeGroup.reduceCyclically L)).flatten := by
+      rw [pow_eq_mk, toWord_mk_of_isReduced hcred.isReduced, Nat.sub_zero,
+        toWord_mk_of_isReduced (hcred.flatten_replicate _).isReduced]
+    rw [show can0 0 (A ^ (m + 1)) = A ^ (m + 1) from rfl, hAM, FreeGroup.toWord_mk,
+      FreeGroup.reduceCyclically.reduce_flatten_replicate_succ hLred, hcM,
+      toWord_mk_of_isReduced hW, toWord_mk_of_isReduced hZ]
+
+abbrev Wd := List (Fin 2 × Bool)
+
+/-- Maximal cancellation in the product of two reduced words. -/
+lemma maxCancel : ∀ (u v : Wd), FreeGroup.IsReduced u → FreeGroup.IsReduced v →
+    ∃ a' b' x : Wd, u = a' ++ x ∧ v = FreeGroup.invRev x ++ b' ∧
+      (∀ (l r : Wd) (p q : Fin 2 × Bool), a' = l ++ [p] → b' = q :: r → ¬ (p.1 = q.1 ∧ p.2 ≠ q.2)) ∧
+      FreeGroup.reduce (u ++ v) = a' ++ b' := by
+  intro u
+  induction u using List.reverseRecOn with
+  | nil =>
+    intro v _ hv
+    refine ⟨[], v, [], by simp, by simp, ?_, by simp [hv.reduce_eq]⟩
+    intro l r p q h; simp at h
+  | append_singleton w p ih =>
+    intro v hu hv
+    cases v with
+    | nil =>
+      refine ⟨w ++ [p], [], [], by simp, by simp, ?_, by simp [hu.reduce_eq]⟩
+      intro l r p' q _ h; simp at h
+    | cons q v' =>
+      by_cases hc : p.1 = q.1 ∧ p.2 ≠ q.2
+      · have hw : FreeGroup.IsReduced w := hu.infix ⟨[], [p], by simp⟩
+        have hv' : FreeGroup.IsReduced v' := hv.infix ⟨[q], [], by simp⟩
+        obtain ⟨a', b', x, hwx, hvx, hnc, hred⟩ := ih v' hw hv'
+        have hq : q = (p.1, !p.2) := by
+          obtain ⟨p1, p2⟩ := p; obtain ⟨q1, q2⟩ := q
+          simp only at hc ⊢; obtain ⟨rfl, h2⟩ := hc
+          cases p2 <;> cases q2 <;> simp_all
+        refine ⟨a', b', x ++ [p], by simp [hwx], ?_, hnc, ?_⟩
+        · rw [hvx, hq, FreeGroup.invRev_append]; simp [FreeGroup.invRev]
+        · rw [← hred, hq]
+          apply FreeGroup.reduce.Step.eq
+          obtain ⟨p1, p2⟩ := p
+          simpa [List.append_assoc] using
+            (FreeGroup.Red.Step.not (L₁ := w) (L₂ := v') (x := p1) (b := p2))
+      · refine ⟨w ++ [p], q :: v', [], by simp, by simp, ?_, ?_⟩
+        · intro l r p' q' hl hr
+          have hp : p' = p := by
+            have := congrArg List.getLast? hl; simp at this; exact this.symm
+          have hq : q' = q := by simp at hr; exact hr.1.symm
+          subst hp hq; exact hc
+        · apply FreeGroup.IsReduced.reduce_eq
+          have hpq : p.1 = q.1 → p.2 = q.2 := fun h => by
+            by_contra h2; exact hc ⟨h, h2⟩
+          have h2 : FreeGroup.IsReduced ([p] ++ q :: v') := List.IsChain.cons_cons hpq hv
+          have := FreeGroup.IsReduced.append_overlap (L₁ := w) hu h2 (by simp)
+          simpa [List.append_assoc] using this
+
+lemma base_IH10 : IH10 can0 Rel0 0 := by
+  intro A _ B _
+  obtain ⟨a', b', x, hA, hB, hnc, hred⟩ :=
+    maxCancel A.toWord B.toWord FreeGroup.isReduced_toWord FreeGroup.isReduced_toWord
+  have hAr : FreeGroup.IsReduced (a' ++ x) := hA ▸ FreeGroup.isReduced_toWord
+  have hBr : FreeGroup.IsReduced (FreeGroup.invRev x ++ b') := hB ▸ FreeGroup.isReduced_toWord
+  have ra : FreeGroup.IsReduced a' := hAr.infix ⟨[], x, by simp⟩
+  have rb : FreeGroup.IsReduced b' := hBr.infix ⟨FreeGroup.invRev x, [], by simp⟩
+  have rx : FreeGroup.IsReduced x := hAr.infix ⟨a', [], by simp⟩
+  have rix : FreeGroup.IsReduced (FreeGroup.invRev x) := hBr.infix ⟨[], b', by simp⟩
+  refine ⟨FreeGroup.mk a', 1, 1, 1, FreeGroup.mk b', FreeGroup.mk x, canTri_one _ _, ⟨?_, ?_, ?_⟩, ?_,
+    fun h => absurd h (by norm_num)⟩
+  · simp [toWord_mk_of_isReduced ra, toWord_mk_of_isReduced rx, hA]
+  · simp [FreeGroup.toWord_inv, toWord_mk_of_isReduced rb, toWord_mk_of_isReduced rx, hB, rix.reduce_eq]
+  · intro l r p q hl hr
+    simp [toWord_mk_of_isReduced ra] at hl
+    simp [toWord_mk_of_isReduced rb] at hr
+    exact hnc l r p q hl hr
+  · simp [can0, FreeGroup.toWord_mul, hred, toWord_mk_of_isReduced ra, toWord_mk_of_isReduced rb]
+
+lemma powWord (A : F) {k : ℕ} (hk : k ≠ 0) :
+    (A ^ k).toWord = FreeGroup.reduceCyclically.conjugator A.toWord ++
+      (List.replicate k (FreeGroup.reduceCyclically A.toWord)).flatten ++
+      FreeGroup.invRev (FreeGroup.reduceCyclically.conjugator A.toWord) := by
+  rw [pow_eq_mk, FreeGroup.toWord_mk,
+    FreeGroup.reduceCyclically.reduce_flatten_replicate FreeGroup.isReduced_toWord, if_neg hk]
+
+lemma rc_ne_nil {A : F} (hA : A ≠ 1) : FreeGroup.reduceCyclically A.toWord ≠ [] := by
+  intro h
+  have hconj := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically A.toWord
+  rw [h, List.append_nil] at hconj
+  apply hA
+  have e : FreeGroup.mk A.toWord = A := FreeGroup.mk_toWord
+  rw [← e, ← hconj, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, mul_inv_cancel]
+
+lemma base_IH11 : IH11 can0 Rel0 0 := by
+  intro A l1 r1 l2 r2 hA _ ⟨C1, _, hC1⟩ ⟨C2, _, hC2⟩ N hN
+  set c := FreeGroup.reduceCyclically.conjugator A.toWord
+  set R := FreeGroup.reduceCyclically A.toWord
+  have hR : R ≠ [] := rc_ne_nil hA.1
+  have hRc : FreeGroup.IsCyclicallyReduced R :=
+    FreeGroup.reduceCyclically.isCyclicallyReduced FreeGroup.isReduced_toWord
+  have h15 : (List.replicate 15 R).flatten = R ++ (List.replicate 14 R).flatten := by
+    rw [List.replicate_succ, List.flatten_cons]
+  have h15' : (List.replicate 15 R).flatten = (List.replicate 14 R).flatten ++ R := by
+    rw [List.replicate_succ', List.flatten_append]; simp
+  have w1 : FreeGroup.IsReduced (l1 ++ c ++ (List.replicate 15 R).flatten ++ FreeGroup.invRev c ++ r1) := by
+    have := @FreeGroup.isReduced_toWord _ _ C1
+    rw [hC1, show tau = 15 from rfl, powWord A (by norm_num)] at this
+    simpa [List.append_assoc] using this
+  have w2 : FreeGroup.IsReduced (l2 ++ c ++ (List.replicate 15 R).flatten ++ FreeGroup.invRev c ++ r2) := by
+    have := @FreeGroup.isReduced_toWord _ _ C2
+    rw [hC2, show tau = 15 from rfl, powWord A (by norm_num)] at this
+    simpa [List.append_assoc] using this
+  have left : FreeGroup.IsReduced ((l1 ++ c) ++ R) :=
+    w1.infix ⟨[], (List.replicate 14 R).flatten ++ FreeGroup.invRev c ++ r1, by
+      rw [h15]; simp [List.append_assoc]⟩
+  have right : FreeGroup.IsReduced (R ++ (FreeGroup.invRev c ++ r2)) :=
+    w2.infix ⟨l2 ++ c ++ (List.replicate 14 R).flatten, [], by
+      rw [h15']; simp [List.append_assoc]⟩
+  have glued := FreeGroup.IsReduced.append_overlap left right hR
+  have pumped := FreeGroup.IsReduced.append_flatten_replicate_append hRc glued
+    (n := N) (by unfold tau at hN; omega)
+  refine ⟨FreeGroup.mk (l1 ++ (A ^ N).toWord ++ r2), by simp [Can, can0], ?_⟩
+  rw [powWord A (by unfold tau at hN; omega)]
+  apply toWord_mk_of_isReduced
+  simpa [List.append_assoc] using pumped
+
+theorem base : Stage can0 Rel0 1 := by
+  refine ⟨fun A => rfl, by simp [RelDef, Rel0, Cycl], fun i hi => ?_⟩
+  obtain rfl : i = 0 := by omega
+  refine ⟨by simp [RelDef, Rel0], base_IH3, base_IH6789, base_IH10, base_IH11, base_IH12p,
+    base_IH13, fun h => absurd h (by norm_num)⟩
