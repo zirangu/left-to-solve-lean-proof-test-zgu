@@ -85,12 +85,12 @@ BLOCK = f"""
   let FreeRank : ({RELT}) → ℕ → ℕ → {FG} → Prop := fun Rel α i A =>
     ∀ a : {FG}, a ^ 667 ∈ Rel i → ¬ (a ^ α).toWord <:+: A.toWord
   let IH13s : ({CANT}) → ({RELT}) → ℕ → Prop := fun can Rel i =>
-    ∀ (A X W At T S : {FG}) (γ : ℕ),
+    ∀ (A X W At T S : {FG}) (γ M0 : ℕ),
       A.toWord = X.toWord ++ W.toWord ++ (X⁻¹).toWord → A ∈ Can can (i - 1) → CycRed W →
       FreeRank Rel 45 i W → W ^ 667 ∉ Clo Rel i →
-      (∀ K, γ ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
+      (∀ K, M0 ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
       (∀ N, 1 ≤ N → FreeRank Rel 166 i (At ^ N)) ∧
-      ∃ (T' S' : {FG}) (γ' : ℕ), ∀ K, γ' ≤ K →
+      ∃ (T' S' : {FG}) (γ' M0' : ℕ), ∀ K, M0' ≤ K →
         (can i (A ^ K)).toWord = T'.toWord ++ (At ^ (K - γ')).toWord ++ S'.toWord
   let Stage : ({CANT}) → ({RELT}) → ℕ → Prop := fun can Rel r =>
     (∀ A, can 0 A = A) ∧ RelDef can Rel r ∧

@@ -232,3 +232,14 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
     with b^τ cyclically inside a are shorter ⇒ b^n ∈ Rel_{j_b}; take r > all j_b (r ≥ 3) ⇒ a^n ∈ Rel_r by RelDef r.
     Needs Lemma 4.3(3) (powers stay in Cycl, via IH11) and finiteness of bounded-length words.
 - PAUSED by user (loop job 8b31123d cancelled) after tick 21. Lease will lapse without beats; next beat revives it.
+- SESSION 2 (resumed, user: "work and finish the lean proof"):
+  * cor87 CycRed gap closed. Helpers: isCycRed_of_cycRed, cycRed_of_isCycRed, pow_mk_flatten, cycRed_pow_toWord,
+    cycRed_pow, length_pow_of_cycRed. LEMMA 8.5 PROVED (by contradiction, strong induction on |a|, finite set of
+    shorter roots, rank r = max 3 (sup + 1), IH11 pumping to a^(nτ), RelDef r).
+  * IH13s GENERALIZED: separate threshold M0 and shift γ (hyp ∀ K ≥ M0, conclusion ∃ T' S' γ' M0'), to chain with
+    IH13's shape. Updated in ScratchIH + gen_l2; base, split_main, glue, main re-verified.
+  * Tools: pow_mem_iff_of_eqv, conj_pow_mem_iff, primitive_root, rl_disjoint, rank_cutoff. PROP 8.6 PROVED.
+  * H3b_holds, limit_holds : ∀ sys, Tower sys → Target — LIMIT SIDE COMPLETE (std axioms).
+  * C:\fc\ScratchAll.lean = IH + base + limit + inlined split: base_closes_H1, limit_closes_H3,
+    target_of_step : H2 → Target, all std axioms. EVERYTHING NOW REDUCES TO THE INDUCTION STEP H2 (Sections 4–7).
+  * Gotcha: when splicing by docstring, H3b's docstring also starts "Corollary 8.7 (the inclusion used)".

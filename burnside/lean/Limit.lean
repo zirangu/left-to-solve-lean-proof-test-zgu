@@ -137,12 +137,12 @@ def FreeRank (Rel : ℕ → Set F) (α i : ℕ) (A : F) : Prop :=
 and W^n ∉ ⟨⟨Rel_1, …, Rel_i⟩⟩, the periodic part Ã given by IH 13 at rank i - 1 is (11τ+1)-free of rank i
 in every power and survives unchanged in the canonical form of rank i. -/
 def IH13s (can : ℕ → F → F) (Rel : ℕ → Set F) (i : ℕ) : Prop :=
-  ∀ (A X W At T S : F) (γ : ℕ),
+  ∀ (A X W At T S : F) (γ M0 : ℕ),
     A.toWord = X.toWord ++ W.toWord ++ (X⁻¹).toWord → A ∈ Can can (i - 1) → CycRed W →
     FreeRank Rel (3 * tau) i W → W ^ nE ∉ Clo Rel i →
-    (∀ K, γ ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
+    (∀ K, M0 ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
     (∀ N, 1 ≤ N → FreeRank Rel (11 * tau + 1) i (At ^ N)) ∧
-    ∃ (T' S' : F) (γ' : ℕ), ∀ K, γ' ≤ K →
+    ∃ (T' S' : F) (γ' M0' : ℕ), ∀ K, M0' ≤ K →
       (can i (A ^ K)).toWord = T'.toWord ++ (At ^ (K - γ')).toWord ++ S'.toWord
 
 /-- The induction hypothesis at stage r: IH 1–13 and the relator definitions for ranks i < r. -/
@@ -601,19 +601,373 @@ theorem H3a_holds : H3a := by
   rw [← this, cn_fix hT i (hr0 i)]
 
 
+/-! ### Cyclically reduced words -/
+
+lemma isCycRed_of_cycRed {a : F} (h : CycRed a) : FreeGroup.IsCyclicallyReduced a.toWord := by
+  refine ⟨FreeGroup.isReduced_toWord, fun x hx y hy hxy => ?_⟩
+  rcases hw : a.toWord with _ | ⟨p, t⟩
+  · rw [hw] at hx; simp at hx
+  · rw [hw] at hx hy
+    simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+    subst hy
+    rcases List.eq_nil_or_concat t with rfl | ⟨l, q, rfl⟩
+    · simp at hx; subst hx; rfl
+    · rw [List.concat_eq_append, ← List.cons_append, List.getLast?_concat] at hx
+      simp only [Option.mem_def, Option.some.injEq] at hx
+      subst hx
+      by_contra hne
+      exact h p q l (by rw [hw, List.concat_eq_append]) ⟨hxy.symm, fun e => hne e.symm⟩
+
+lemma cycRed_of_isCycRed {b : F} (h : FreeGroup.IsCyclicallyReduced b.toWord) : CycRed b := by
+  intro p q l hb ⟨h1, h2⟩
+  have := h.2 q (by rw [hb, ← List.cons_append, List.getLast?_concat]; rfl) p (by rw [hb]; rfl) h1.symm
+  exact h2 this.symm
+
+lemma pow_mk_flatten (B : F) (m : ℕ) : B ^ m = FreeGroup.mk (List.replicate m B.toWord).flatten := by
+  induction m with
+  | zero => rfl
+  | succ n ih =>
+    rw [pow_succ, ih, List.replicate_succ', List.flatten_append, ← FreeGroup.mul_mk]
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, FreeGroup.mk_toWord]
+
+lemma cycRed_pow_toWord {a : F} (h : CycRed a) (m : ℕ) :
+    (a ^ m).toWord = (List.replicate m a.toWord).flatten := by
+  rw [pow_mk_flatten, FreeGroup.toWord_mk, ((isCycRed_of_cycRed h).flatten_replicate m).isReduced.reduce_eq]
+
+lemma cycRed_pow {a : F} (h : CycRed a) (m : ℕ) : CycRed (a ^ m) := by
+  apply cycRed_of_isCycRed
+  rw [cycRed_pow_toWord h]
+  exact (isCycRed_of_cycRed h).flatten_replicate m
+
+lemma length_pow_of_cycRed {a : F} (h : CycRed a) (m : ℕ) :
+    (a ^ m).toWord.length = m * a.toWord.length := by
+  rw [cycRed_pow_toWord h]; simp
+
 /-! ### Corollary 8.7 (plan; statements only) -/
 
-/-- Lemma 8.5: a primitive word whose τ-th power occurs in canonical words of every rank has its
-n-th power among the relators. -/
-lemma lemma85 (hT : Tower sys) (a : F) (ha : IsPrimitive a) (hcr : CycRed a)
-    (hocc : ∀ i, ∃ C ∈ Set.range (cn sys i), (a ^ tau).toWord <:+: C.toWord) :
+lemma relDef_at (hT : Tower sys) (r : ℕ) : RelDef (sys r).1 (sys r).2 r :=
+  ((hT.1 r).2.2 r (by omega)).1
+
+lemma ih11_at (hT : Tower sys) (i : ℕ) : IH11 (sys i).1 (sys i).2 i :=
+  ((hT.1 i).2.2 i (by omega)).2.2.2.2.1
+
+lemma rl_zero (hT : Tower sys) : rl sys 0 = {1} := by
+  have h := relDef_at hT 0
+  simp only [RelDef, if_pos rfl] at h
+  exact h
+
+/-- Lemma 8.5: a primitive cyclically reduced word whose τ-th power occurs in canonical words of
+every rank has its n-th power among the relators. -/
+lemma lemma85 (hT : Tower sys) : ∀ (m : ℕ) (a : F), a.toWord.length = m → IsPrimitive a →
+    CycRed a → (∀ i, ∃ C ∈ Set.range (cn sys i), (a ^ tau).toWord <:+: C.toWord) →
     ∃ r, a ^ nE ∈ rl sys r := by
-  sorry
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+  intro a hm ha hcr hocc
+  by_contra hnot
+  push_neg at hnot
+  let B : Set F := {b | IsPrimitive b ∧ CycRed b ∧ CycContains a (b ^ tau).toWord}
+  have hBfin : B.Finite := by
+    apply Set.Finite.subset ((List.finite_length_le (Fin 2 × Bool) m).preimage
+      FreeGroup.toWord_injective.injOn)
+    intro b hb
+    obtain ⟨_, hbc, hcont⟩ := hb
+    simp only [Set.mem_preimage, Set.mem_setOf_eq]
+    have := hcont.1
+    rw [length_pow_of_cycRed hbc] at this
+    unfold tau at this
+    omega
+  have hB : ∀ b ∈ B, ∃ j, b ^ nE ∈ rl sys j := by
+    rintro b ⟨hbp, hbc, hcont⟩
+    have hb1 : 1 ≤ b.toWord.length :=
+      List.length_pos_iff.mpr (fun h => hbp.1 (FreeGroup.toWord_eq_nil_iff.mp h))
+    have hlt : b.toWord.length < m := by
+      have := hcont.1
+      rw [length_pow_of_cycRed hbc] at this
+      unfold tau at this
+      omega
+    apply ih b.toWord.length hlt b rfl hbp hbc
+    intro i
+    obtain ⟨C, hC, hsub⟩ := hocc i
+    refine ⟨C, hC, ?_⟩
+    have h2 : a.toWord ++ a.toWord <:+: (a ^ tau).toWord := by
+      rw [cycRed_pow_toWord hcr]
+      unfold tau
+      exact ⟨[], (List.replicate 13 a.toWord).flatten, by simp [List.replicate_succ, List.append_assoc]⟩
+    exact (hcont.2.trans h2).trans hsub
+  choose! jb hjb using hB
+  set M := hBfin.toFinset.sup jb
+  set r := max 3 (M + 1) with hr
+  have hr3 : 3 ≤ r := le_max_left _ _
+  have hjr : ∀ b ∈ B, jb b < r := fun b hb => by
+    have := Finset.le_sup (f := jb) (hBfin.mem_toFinset.mpr hb)
+    omega
+  have hnotU : ∀ s, (∀ j ≤ s, (sys s).2 j = rl sys j) → ∀ lo, a ^ nE ∉ RelU (sys s).2 lo s := by
+    intro s hag lo hmem
+    simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hmem
+    obtain ⟨j, hj, hx⟩ := hmem
+    rw [hag j hj.2] at hx
+    exact hnot j hx
+  apply hnot r
+  have hdef := relDef_at hT r
+  simp only [RelDef, if_neg (show r ≠ 0 by omega), if_neg (show r ≠ 1 by omega),
+    if_neg (show r ≠ 2 by omega)] at hdef
+  show a ^ nE ∈ (sys r).2 r
+  rw [hdef]
+  refine ⟨a, rfl, ?_, ha, ?_⟩
+  · simp only [Cycl, if_neg (show r - 1 ≠ 0 by omega), Set.mem_setOf_eq]
+    refine ⟨cycRed_pow hcr _, ?_, a, nE, by unfold nE; omega, rfl, ha, ?_⟩
+    · obtain ⟨C, ⟨C0, rfl⟩, ⟨s, t, hst⟩⟩ := hocc (r - 1)
+      have hnot' : a ^ nE ∉ RelU (sys (r - 1)).2 0 (r - 1) :=
+        hnotU (r - 1) (fun j hj => (agree hT (r - 1)).2 j (by omega)) 0
+      obtain ⟨D, ⟨D0, hD0⟩, hDw⟩ := ih11_at hT (r - 1) a s t s t ha hnot'
+        ⟨cn sys (r - 1) C0, ⟨C0, rfl⟩, hst.symm⟩ ⟨cn sys (r - 1) C0, ⟨C0, rfl⟩, hst.symm⟩
+        (nE * tau) (by unfold nE tau; omega)
+      refine ⟨D, ⟨D0, ?_⟩, ?_⟩
+      · rw [(agree hT r).1 (r - 1) (by omega)]; exact hD0
+      · rw [hDw, ← pow_mul]
+        exact ⟨s, t, rfl⟩
+    · exact hnotU r (fun j hj => (agree hT r).2 j (by omega)) 0 ∘
+        (fun h => by
+          simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at h ⊢
+          obtain ⟨j, hj, hx⟩ := h
+          exact ⟨j, ⟨hj.1, by omega⟩, hx⟩)
+  · intro b hb hbp hcont
+    have hbc : CycRed b := by
+      simp only [Cycl, if_pos rfl, Set.mem_setOf_eq] at hb
+      exact hb
+    have hbB : b ∈ B := ⟨hbp, hbc, hcont⟩
+    have hjb_lt := hjr b hbB
+    simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop]
+    refine ⟨jb b, ⟨?_, by omega⟩, ?_⟩
+    · by_contra h0
+      have hj0 : jb b = 0 := by omega
+      have hmem := hjb b hbB
+      rw [hj0, rl_zero hT] at hmem
+      have h1 : b ^ nE = 1 := hmem
+      exact hbp.1 ((pow_eq_one_iff.mp h1).resolve_right (by unfold nE; omega))
+    · rw [(agree hT r).2 (jb b) (by omega)]
+      exact hjb b hbB
+
+/-! ### Tools for Proposition 8.6 -/
+
+lemma pow_mem_iff_of_eqv {H : Subgroup F} [H.Normal] {x y : F} (h : x * y⁻¹ ∈ H) (n : ℕ) :
+    x ^ n ∈ H ↔ y ^ n ∈ H := by
+  have e : (QuotientGroup.mk x : F ⧸ H) = QuotientGroup.mk y := by
+    rw [QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]; exact h
+  rw [← QuotientGroup.eq_one_iff (x ^ n), ← QuotientGroup.eq_one_iff (y ^ n),
+    QuotientGroup.mk_pow, QuotientGroup.mk_pow, e]
+
+lemma conj_pow_mem_iff {H : Subgroup F} [hN : H.Normal] (g x : F) (n : ℕ) :
+    (g * x * g⁻¹) ^ n ∈ H ↔ x ^ n ∈ H := by
+  rw [conj_pow]
+  refine ⟨fun h => ?_, fun h => hN.conj_mem _ h g⟩
+  have := hN.conj_mem _ h g⁻¹
+  simpa [mul_assoc] using this
+
+/-- Every nontrivial cyclically reduced word is a power of a primitive cyclically reduced word. -/
+lemma primitive_root : ∀ (m : ℕ) (R : F), R.toWord.length = m → R ≠ 1 → CycRed R →
+    ∃ (p : F) (k : ℕ), IsPrimitive p ∧ CycRed p ∧ 1 ≤ k ∧ R = p ^ k := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+  intro R hm hR hcr
+  by_cases hp : IsPrimitive R
+  · exact ⟨R, 1, hp, hcr, le_rfl, (pow_one R).symm⟩
+  · have : ∃ (b : F) (q : ℕ), 2 ≤ q ∧ b ^ q = R := by
+      by_contra hno
+      push_neg at hno
+      exact hp ⟨hR, fun b q hq => hno b q hq⟩
+    obtain ⟨b, q, hq, rfl⟩ := this
+    have hw := powWord' b (k := q) (by omega)
+    set c := FreeGroup.reduceCyclically.conjugator b.toWord
+    set B := FreeGroup.reduceCyclically b.toWord
+    have hc : c = [] := by
+      rcases hcl : c with _ | ⟨x, c'⟩
+      · rfl
+      · exfalso
+        rw [hcl, FreeGroup.invRev_cons] at hw
+        apply hcr x (x.1, !x.2) (c' ++ (List.replicate q B).flatten ++ FreeGroup.invRev c')
+        · rw [hw]; simp [FreeGroup.invRev, List.append_assoc]
+        · exact ⟨rfl, by cases x.2 <;> simp⟩
+    have hbw : b.toWord = B := by
+      have := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically b.toWord
+      rw [← this]; simp [c, B] at hc ⊢; simp [hc]
+    have hBc : FreeGroup.IsCyclicallyReduced B :=
+      FreeGroup.reduceCyclically.isCyclicallyReduced FreeGroup.isReduced_toWord
+    have hbc : CycRed b := cycRed_of_isCycRed (hbw ▸ hBc)
+    have hb1 : b ≠ 1 := by rintro rfl; exact hR (one_pow q)
+    have hblen : 1 ≤ b.toWord.length :=
+      List.length_pos_iff.mpr (fun h => hb1 (FreeGroup.toWord_eq_nil_iff.mp h))
+    have hlen : (b ^ q).toWord.length = q * b.toWord.length := length_pow_of_cycRed hbc q
+    obtain ⟨p, k, hpp, hpc, hk, hbk⟩ :=
+      ih b.toWord.length (by rw [← hm, hlen]; nlinarith) b rfl hb1 hbc
+    exact ⟨p, k * q, hpp, hpc, Nat.one_le_iff_ne_zero.mpr (by positivity), by rw [hbk, pow_mul]⟩
+
+lemma rl_disjoint (hT : Tower sys) {j i : ℕ} (h : j < i) : Disjoint (rl sys j) (rl sys i) := by
+  have hd := ((hT.1 i).2.2 i (by omega)).2.1.2.2.1 j h
+  rwa [(agree hT i).2 j (by omega)] at hd
+
+/-- Past some rank, a fixed word contains no 45th power of a relator root of that rank. -/
+lemma rank_cutoff (hT : Tower sys) (V : F) :
+    ∃ r1, ∀ j, r1 ≤ j → ∀ a : F, a ^ nE ∈ rl sys j → ¬ (a ^ 45).toWord <:+: V.toWord := by
+  let Cand : Set F := {a | (a ^ 45).toWord <:+: V.toWord}
+  have hfin : Cand.Finite := by
+    apply Set.Finite.subset ((List.finite_length_le (Fin 2 × Bool) V.toWord.length).preimage
+      FreeGroup.toWord_injective.injOn)
+    intro a ha
+    simp only [Set.mem_preimage, Set.mem_setOf_eq]
+    have h1 := ha.length_le
+    by_cases ha1 : a = 1
+    · subst ha1; simp
+    · rw [powWord' a (by norm_num)] at h1
+      have hconj := congrArg List.length
+        (FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically a.toWord)
+      have hR : FreeGroup.reduceCyclically a.toWord ≠ [] := by
+        intro h
+        apply ha1
+        have e := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically a.toWord
+        rw [h, List.append_nil] at e
+        have e2 : FreeGroup.mk a.toWord = a := FreeGroup.mk_toWord
+        rw [← e2, ← e, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, mul_inv_cancel]
+      have hR1 := List.length_pos_iff.mpr hR
+      simp only [List.length_append, List.length_flatten, List.map_replicate, List.sum_replicate,
+        smul_eq_mul, length_invRev] at h1 hconj
+      omega
+  classical
+  let ja : F → ℕ := fun a => if h : ∃ j, a ^ nE ∈ rl sys j then Nat.find h else 0
+  refine ⟨hfin.toFinset.sup ja + 1, fun j hj a ha hinf => ?_⟩
+  have haC : a ∈ Cand := hinf
+  have hex : ∃ j, a ^ nE ∈ rl sys j := ⟨j, ha⟩
+  have hle : ja a ≤ hfin.toFinset.sup ja := Finset.le_sup (hfin.mem_toFinset.mpr haC)
+  have hjaa : ja a = Nat.find hex := dif_pos hex
+  have hspec := Nat.find_spec hex
+  rw [← hjaa] at hspec
+  have hlt : ja a < j := by omega
+  exact Set.disjoint_left.mp (rl_disjoint hT hlt) hspec ha
 
 /-- Proposition 8.6: for every cyclically reduced W, W^n lies in ⟨⟨⋃ Rel_i⟩⟩. -/
 lemma prop86 (hT : Tower sys) (W : F) (hW : CycRed W) :
     W ^ nE ∈ Subgroup.normalClosure (⋃ i, rl sys i) := by
-  sorry
+  set H := Subgroup.normalClosure (⋃ i, rl sys i) with hHdef
+  haveI : H.Normal := Subgroup.normalClosure_normal
+  by_contra hWn
+  have hcloH : ∀ i, Clo (sys i).2 i ≤ H := by
+    intro i
+    rw [clo_eq hT]
+    apply Subgroup.normalClosure_mono
+    intro x hx
+    simp only [Set.mem_iUnion, Finset.mem_range, exists_prop] at hx
+    obtain ⟨j, _, hx⟩ := hx
+    exact Set.mem_iUnion.mpr ⟨j, hx⟩
+  obtain ⟨r0, hr0⟩ := prop82 hT W
+  set A := cn sys r0 W with hAdef
+  have hAW : A * W⁻¹ ∈ H := hcloH r0 (cn_equiv hT r0 W)
+  have hAn : A ^ nE ∉ H := by rw [pow_mem_iff_of_eqv hAW]; exact hWn
+  -- cyclic core of A
+  set L := A.toWord
+  set c := FreeGroup.reduceCyclically.conjugator L
+  set RV := FreeGroup.reduceCyclically L
+  have hconj := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically L
+  have hLred : FreeGroup.IsReduced L := FreeGroup.isReduced_toWord
+  have hcred : FreeGroup.IsReduced c :=
+    hLred.infix ⟨[], RV ++ FreeGroup.invRev c, by simpa [List.append_assoc] using hconj⟩
+  have hRVc : FreeGroup.IsCyclicallyReduced RV :=
+    FreeGroup.reduceCyclically.isCyclicallyReduced hLred
+  set X : F := FreeGroup.mk c
+  set V : F := FreeGroup.mk RV
+  have hXw : X.toWord = c := by rw [FreeGroup.toWord_mk, hcred.reduce_eq]
+  have hVw : V.toWord = RV := by rw [FreeGroup.toWord_mk, hRVc.isReduced.reduce_eq]
+  have hAdec : A.toWord = X.toWord ++ V.toWord ++ (X⁻¹).toWord := by
+    rw [FreeGroup.toWord_inv, hXw, hVw]; exact hconj.symm
+  have hAeq : A = X * V * X⁻¹ := by
+    rw [FreeGroup.inv_mk, FreeGroup.mul_mk, FreeGroup.mul_mk, hconj]
+    exact FreeGroup.mk_toWord.symm
+  have hVc : CycRed V := cycRed_of_isCycRed (hVw ▸ hRVc)
+  have hVn : V ^ nE ∉ H := by rw [← conj_pow_mem_iff X V nE, ← hAeq]; exact hAn
+  -- ranks past which V contains no 45th power of a relator root
+  obtain ⟨r1, hr1⟩ := rank_cutoff hT V
+  -- IH 13 at rank r1
+  have hIH13 := ((hT.1 r1).2.2 r1 (by omega)).2.2.2.2.2.2.1
+  obtain ⟨K, M0, Wd, Z, At, g, hAt, hrep⟩ := hIH13 A (fun h => hAn (hcloH r1 h))
+  -- Lemma 7.24 keeps the periodic part At at every higher rank
+  have hpers : ∀ d, ∃ (T S : F) (γ M0' : ℕ), ∀ M, M0' ≤ M →
+      (cn sys (r1 + d) (A ^ M)).toWord = T.toWord ++ (At ^ (M - γ)).toWord ++ S.toWord := by
+    intro d
+    induction d with
+    | zero => exact ⟨Wd, Z, K, M0, hrep⟩
+    | succ d ih =>
+      obtain ⟨T, S, γ, M0', hTS⟩ := ih
+      have hcl := (((hT.1 (r1 + d + 1)).2.2 (r1 + d + 1) (by omega)).2.2.2.2.2.2.2 (by omega)).2.2.1
+      have hcanj : (sys (r1 + d + 1)).1 (r1 + d + 1 - 1) = cn sys (r1 + d) := by
+        rw [show r1 + d + 1 - 1 = r1 + d by omega]
+        exact (agree hT (r1 + d + 1)).1 _ (by omega)
+      have hrelj : (sys (r1 + d + 1)).2 (r1 + d + 1) = rl sys (r1 + d + 1) :=
+        (agree hT (r1 + d + 1)).2 _ (by omega)
+      obtain ⟨-, T', S', γ', M0'', hnew⟩ := hcl A X V At T S γ M0' hAdec
+        (by show A ∈ Set.range ((sys (r1 + d + 1)).1 (r1 + d + 1 - 1)); rw [hcanj]; exact hr0 _)
+        hVc
+        (by
+          intro a ha
+          rw [hrelj] at ha
+          have := hr1 (r1 + d + 1) (by omega) a ha
+          rwa [show 3 * tau = 45 from rfl])
+        (fun h => hVn (hcloH _ h))
+        (by intro K' hK'; rw [hcanj]; exact hTS K' hK')
+      exact ⟨T', S', γ', M0'', hnew⟩
+  have hAtA : At ^ nE ∈ H ↔ A ^ nE ∈ H := by
+    rw [pow_mem_iff_of_eqv (hcloH r1 hAt), conj_pow_mem_iff]
+  apply hAn
+  rw [← hAtA]
+  by_cases hAt1 : At = 1
+  · rw [hAt1, one_pow]; exact one_mem H
+  -- cyclic core of At and its primitive root
+  set LA := At.toWord
+  set cA := FreeGroup.reduceCyclically.conjugator LA
+  set RA := FreeGroup.reduceCyclically LA
+  have hconjA := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically LA
+  have hRAc : FreeGroup.IsCyclicallyReduced RA :=
+    FreeGroup.reduceCyclically.isCyclicallyReduced FreeGroup.isReduced_toWord
+  set P : F := FreeGroup.mk RA
+  have hPw : P.toWord = RA := by rw [FreeGroup.toWord_mk, hRAc.isReduced.reduce_eq]
+  have hPc : CycRed P := cycRed_of_isCycRed (hPw ▸ hRAc)
+  have hAtEq : At = FreeGroup.mk cA * P * (FreeGroup.mk cA)⁻¹ := by
+    rw [FreeGroup.inv_mk, FreeGroup.mul_mk, FreeGroup.mul_mk, hconjA]
+    exact FreeGroup.mk_toWord.symm
+  have hP1 : P ≠ 1 := by
+    intro h
+    apply hAt1
+    rw [hAtEq, h, mul_one, mul_inv_cancel]
+  obtain ⟨p, k, hpp, hpc, hk, hPk⟩ := primitive_root _ P rfl hP1 hPc
+  have hocc : ∀ i, ∃ C ∈ Set.range (cn sys i), (p ^ tau).toWord <:+: C.toWord := by
+    intro i
+    obtain ⟨T, S, γ, M0', hTS⟩ := hpers i
+    refine ⟨cn sys (r1 + i) (A ^ (M0' + γ + 15)),
+      range_chain hT (show i ≤ r1 + i by omega) ⟨_, rfl⟩, ?_⟩
+    rw [hTS _ (by omega)]
+    have h15 : 15 ≤ M0' + γ + 15 - γ := by omega
+    have hAtM := powWord' At (k := M0' + γ + 15 - γ) (by omega)
+    have hPM : (List.replicate (M0' + γ + 15 - γ) RA).flatten =
+        (p ^ (k * (M0' + γ + 15 - γ))).toWord := by
+      rw [← hPw, ← cycRed_pow_toWord hPc, hPk, ← pow_mul]
+    have hkm : 15 ≤ k * (M0' + γ + 15 - γ) := le_trans h15 (Nat.le_mul_of_pos_left _ hk)
+    have hp15 : (p ^ tau).toWord <+: (p ^ (k * (M0' + γ + 15 - γ))).toWord := by
+      rw [cycRed_pow_toWord hpc, cycRed_pow_toWord hpc]
+      obtain ⟨e, he⟩ : ∃ e, k * (M0' + γ + 15 - γ) = tau + e := ⟨_, (Nat.add_sub_cancel' hkm).symm⟩
+      rw [he, List.replicate_add, List.flatten_append]
+      exact List.prefix_append _ _
+    have hin : (p ^ tau).toWord <:+: (At ^ (M0' + γ + 15 - γ)).toWord := by
+      rw [hAtM, hPM]
+      exact hp15.isInfix.trans (List.infix_append _ _ _)
+    exact hin.trans (List.infix_append _ _ _)
+  obtain ⟨s, hs⟩ := lemma85 hT _ p rfl hpp hpc hocc
+  have hpH : p ^ nE ∈ H := Subgroup.subset_normalClosure (Set.mem_iUnion.mpr ⟨s, hs⟩)
+  have hPH : P ^ nE ∈ H := by
+    rw [hPk, ← pow_mul, mul_comm, pow_mul]
+    exact Subgroup.pow_mem _ hpH k
+  rw [hAtEq, conj_pow_mem_iff]
+  exact hPH
 
 /-- Corollary 8.7 (the inclusion used), from Proposition 8.6 by conjugating to the cyclic core. -/
 lemma cor87 (hT : Tower sys) (w : F) : w ^ nE ∈ Subgroup.normalClosure (⋃ i, rl sys i) := by
@@ -627,7 +981,10 @@ lemma cor87 (hT : Tower sys) (w : F) : w ^ nE ∈ Subgroup.normalClosure (⋃ i,
     rw [FreeGroup.inv_mk, FreeGroup.mul_mk, FreeGroup.mul_mk, hconj]
     exact FreeGroup.mk_toWord.symm
   have hW : CycRed (FreeGroup.mk R) := by
-    sorry
+    intro p q l h ⟨h1, h2⟩
+    rw [FreeGroup.toWord_mk, hRc.isReduced.reduce_eq] at h
+    have := hRc.2 q (by rw [h, ← List.cons_append, List.getLast?_concat]; rfl) p (by rw [h]; rfl) h1.symm
+    exact h2 this.symm
   have h := prop86 hT (FreeGroup.mk R) hW
   have := (Subgroup.normalClosure_normal).conj_mem _ h (FreeGroup.mk c)
   rw [hw, conj_pow]
@@ -638,7 +995,17 @@ end Glue
 theorem H3_of_split (ha : H3a) (hb : H3b) : ∀ sys, Tower sys → Target :=
   fun sys hT => limit_glue hT (hb sys hT (ha sys hT))
 
+theorem H3b_holds : H3b := fun _ hT _ w => cor87 hT w
+
+/-- The limit piece of the level-2 split: a compatible tower of stages yields the target. -/
+theorem limit_holds : ∀ sys, Tower sys → Target := H3_of_split H3a_holds H3b_holds
+
 end ART
 
 #print axioms ART.limit_glue
 #print axioms ART.H3_of_split
+
+#print axioms ART.prop86
+#print axioms ART.lemma85
+#print axioms ART.H3b_holds
+#print axioms ART.limit_holds

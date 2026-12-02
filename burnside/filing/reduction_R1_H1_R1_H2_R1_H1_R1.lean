@@ -95,12 +95,12 @@ def H1 : Prop :=
     let FreeRank : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → ℕ → FreeGroup (Fin 2) → Prop := fun Rel α i A =>
       ∀ a : FreeGroup (Fin 2), a ^ 667 ∈ Rel i → ¬ (a ^ α).toWord <:+: A.toWord
     let IH13s : (ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2)) → (ℕ → Set (FreeGroup (Fin 2))) → ℕ → Prop := fun can Rel i =>
-      ∀ (A X W At T S : FreeGroup (Fin 2)) (γ : ℕ),
+      ∀ (A X W At T S : FreeGroup (Fin 2)) (γ M0 : ℕ),
         A.toWord = X.toWord ++ W.toWord ++ (X⁻¹).toWord → A ∈ Can can (i - 1) → CycRed W →
         FreeRank Rel 45 i W → W ^ 667 ∉ Clo Rel i →
-        (∀ K, γ ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
+        (∀ K, M0 ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
         (∀ N, 1 ≤ N → FreeRank Rel 166 i (At ^ N)) ∧
-        ∃ (T' S' : FreeGroup (Fin 2)) (γ' : ℕ), ∀ K, γ' ≤ K →
+        ∃ (T' S' : FreeGroup (Fin 2)) (γ' M0' : ℕ), ∀ K, M0' ≤ K →
           (can i (A ^ K)).toWord = T'.toWord ++ (At ^ (K - γ')).toWord ++ S'.toWord
     let Stage : (ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2)) → (ℕ → Set (FreeGroup (Fin 2))) → ℕ → Prop := fun can Rel r =>
       (∀ A, can 0 A = A) ∧ RelDef can Rel r ∧
@@ -192,12 +192,12 @@ def H2 : Prop :=
     let FreeRank : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → ℕ → FreeGroup (Fin 2) → Prop := fun Rel α i A =>
       ∀ a : FreeGroup (Fin 2), a ^ 667 ∈ Rel i → ¬ (a ^ α).toWord <:+: A.toWord
     let IH13s : (ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2)) → (ℕ → Set (FreeGroup (Fin 2))) → ℕ → Prop := fun can Rel i =>
-      ∀ (A X W At T S : FreeGroup (Fin 2)) (γ : ℕ),
+      ∀ (A X W At T S : FreeGroup (Fin 2)) (γ M0 : ℕ),
         A.toWord = X.toWord ++ W.toWord ++ (X⁻¹).toWord → A ∈ Can can (i - 1) → CycRed W →
         FreeRank Rel 45 i W → W ^ 667 ∉ Clo Rel i →
-        (∀ K, γ ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
+        (∀ K, M0 ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
         (∀ N, 1 ≤ N → FreeRank Rel 166 i (At ^ N)) ∧
-        ∃ (T' S' : FreeGroup (Fin 2)) (γ' : ℕ), ∀ K, γ' ≤ K →
+        ∃ (T' S' : FreeGroup (Fin 2)) (γ' M0' : ℕ), ∀ K, M0' ≤ K →
           (can i (A ^ K)).toWord = T'.toWord ++ (At ^ (K - γ')).toWord ++ S'.toWord
     let Stage : (ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2)) → (ℕ → Set (FreeGroup (Fin 2))) → ℕ → Prop := fun can Rel r =>
       (∀ A, can 0 A = A) ∧ RelDef can Rel r ∧
@@ -292,12 +292,12 @@ def H3 : Prop :=
     let FreeRank : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → ℕ → FreeGroup (Fin 2) → Prop := fun Rel α i A =>
       ∀ a : FreeGroup (Fin 2), a ^ 667 ∈ Rel i → ¬ (a ^ α).toWord <:+: A.toWord
     let IH13s : (ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2)) → (ℕ → Set (FreeGroup (Fin 2))) → ℕ → Prop := fun can Rel i =>
-      ∀ (A X W At T S : FreeGroup (Fin 2)) (γ : ℕ),
+      ∀ (A X W At T S : FreeGroup (Fin 2)) (γ M0 : ℕ),
         A.toWord = X.toWord ++ W.toWord ++ (X⁻¹).toWord → A ∈ Can can (i - 1) → CycRed W →
         FreeRank Rel 45 i W → W ^ 667 ∉ Clo Rel i →
-        (∀ K, γ ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
+        (∀ K, M0 ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
         (∀ N, 1 ≤ N → FreeRank Rel 166 i (At ^ N)) ∧
-        ∃ (T' S' : FreeGroup (Fin 2)) (γ' : ℕ), ∀ K, γ' ≤ K →
+        ∃ (T' S' : FreeGroup (Fin 2)) (γ' M0' : ℕ), ∀ K, M0' ≤ K →
           (can i (A ^ K)).toWord = T'.toWord ++ (At ^ (K - γ')).toWord ++ S'.toWord
     let Stage : (ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2)) → (ℕ → Set (FreeGroup (Fin 2))) → ℕ → Prop := fun can Rel r =>
       (∀ A, can 0 A = A) ∧ RelDef can Rel r ∧

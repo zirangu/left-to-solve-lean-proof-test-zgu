@@ -137,12 +137,12 @@ def FreeRank (Rel : ℕ → Set F) (α i : ℕ) (A : F) : Prop :=
 and W^n ∉ ⟨⟨Rel_1, …, Rel_i⟩⟩, the periodic part Ã given by IH 13 at rank i - 1 is (11τ+1)-free of rank i
 in every power and survives unchanged in the canonical form of rank i. -/
 def IH13s (can : ℕ → F → F) (Rel : ℕ → Set F) (i : ℕ) : Prop :=
-  ∀ (A X W At T S : F) (γ : ℕ),
+  ∀ (A X W At T S : F) (γ M0 : ℕ),
     A.toWord = X.toWord ++ W.toWord ++ (X⁻¹).toWord → A ∈ Can can (i - 1) → CycRed W →
     FreeRank Rel (3 * tau) i W → W ^ nE ∉ Clo Rel i →
-    (∀ K, γ ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
+    (∀ K, M0 ≤ K → (can (i - 1) (A ^ K)).toWord = T.toWord ++ (At ^ (K - γ)).toWord ++ S.toWord) →
     (∀ N, 1 ≤ N → FreeRank Rel (11 * tau + 1) i (At ^ N)) ∧
-    ∃ (T' S' : F) (γ' : ℕ), ∀ K, γ' ≤ K →
+    ∃ (T' S' : F) (γ' M0' : ℕ), ∀ K, M0' ≤ K →
       (can i (A ^ K)).toWord = T'.toWord ++ (At ^ (K - γ')).toWord ++ S'.toWord
 
 /-- The induction hypothesis at stage r: IH 1–13 and the relator definitions for ranks i < r. -/

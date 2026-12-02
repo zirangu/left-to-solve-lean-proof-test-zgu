@@ -19,15 +19,16 @@ H2  distinct cube-free words stay distinct in B(2,667)
 └─ ART Thm 8.1 + Rem 8.8 (measure form, n = 667)
    ├─ base case: rank-0 data satisfy the invariant         PROVED
    ├─ induction step (paper Sections 4–7)                  open
-   └─ limit (paper Section 8)
+   └─ limit (paper Section 8)                              PROVED
       ├─ Thm 8.1 (one direction) + Rem 8.8 glue            PROVED
       ├─ Lemma 8.1 + Prop 8.2 (canonical forms stabilise)  PROVED
-      └─ Cor 8.7 (every 667th power follows from ⋃ Rel_i)  open
+      └─ Lemma 8.5 + Prop 8.6 + Cor 8.7                    PROVED
 ```
 
 Every PROVED item is checked by the Lean kernel with only `propext`, `Classical.choice`,
-`Quot.sound` (each file ends with `#print axioms` lines). By proof effort this is a small fraction of
-the whole: the induction step is most of the paper.
+`Quot.sound` (each file ends with `#print axioms` lines). `All.lean` proves
+`target_of_step : H2 → Target`: the whole statement now follows from the induction step alone.
+That step (paper Sections 4–7) is most of the paper and is not formalized.
 
 ## Files
 
@@ -37,8 +38,8 @@ the whole: the induction step is most of the paper.
 |---|---|
 | `Invariant.lean` | Vocabulary and the invariant `Stage can Rel r`: IH 1–13 (Section 3), relator definitions (Section 4.3), Lemma 7.24; base/step/limit split and its recursion glue `split_main` |
 | `BaseCase.lean` | `ART.base : Stage can0 Rel0 1` (Proposition 4.1), incl. maximal cancellation and pumping lemmas |
-| `Limit.lean` | Tower of stages; `limit_glue` (Thm 8.1 + Rem 8.8, measure bridge), `lemma81`, `prop82`, `H3a_holds`, `H3_of_split` |
-| `InlinedSplitCheck.lean` | The inlined (filing-format) split, checked against the base proof |
+| `Limit.lean` | Tower of stages; `limit_glue` (Thm 8.1 + Rem 8.8), `lemma81`, `prop82`, `lemma85`, `prop86`, `cor87`, `limit_holds` |
+| `All.lean` | Invariant + base + limit + the inlined (filing-format) split: `base_closes_H1`, `limit_closes_H3`, `target_of_step` |
 | `CubeLemma.lean` | A factor of pᵏ of length ≥ 3·\|p\| contains a nonempty cube |
 | `PositiveProducts.lean` | A product of positive generators is freely reduced |
 
@@ -65,6 +66,7 @@ lake env lean path/to/File.lean
 - IH 5 is stated for distinct relators (as written, it fails when a relator is compared with itself).
 - The Λ-measure bound n/2 − 5τ − 2 = 256.5 is written `2|u| ≤ 513|a|`.
 - IH 13's conjugacy is `Ã ≡ g A g⁻¹` modulo the relator closure.
+- Lemma 7.24 is stated with a separate threshold M₀ and shift γ for the periodic form, matching IH 13's shape.
 - Stage r includes the definition of Rel_r, since canonical triangles of rank r − 1 refer to it.
 
 Lean code in this folder is released under the Apache License 2.0.
