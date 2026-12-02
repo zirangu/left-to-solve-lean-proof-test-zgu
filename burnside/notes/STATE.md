@@ -266,4 +266,16 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
    (Lemma 4.3(4), via root uniqueness/fine_wilf_prim); Cor 4.6; Lemma 4.10 (same-rank IH5); Lemma 4.3(3) +
    Lemma 4.7 + Cor 4.8; Cor 4.11 (cross-rank IH5); assemble `ih5_new : Stage can Rel r → ∀ i ≤ r, IH5 Rel i r`
    and `ih3_new` (Lemma 4.5).
- PR: level-1 reduction send running in background (task b5dfrr4eu); check `gh pr list --author zirangu`.
+ PR: level-1 reduction OPENED as https://github.com/lefttosolve2/open-math-agents/pull/185111 (19:47 UTC Dec 2),
+   after ~7 h of GitHub 502s; old fork deleted and re-forked (default branch only) on the way. Recorded in .oma/batch/sent.tsv.
+   NEXT after it merges: proof of <id>.R1.H2 (filing/proof_R1_H1_R1_H2_R1_H2.lean), then level-2 reduction, base + limit proofs.
+
+- SESSION 2 cont. (step S1): PROVED in Step.lean (std axioms): prim_pow_eq, single_letter_prim, stage_relDef,
+  cycl_cycRed, rel_root (relators = x^n, x primitive cycred, x^n ∈ Cycl_{i-1}), rel_ne_one, rel_not_lower
+  (Lemma 4.3(4)), rel_cond / rel_cond2 / rel_one_len, cor46 (Cor 4.6), ih5_same (Lemma 4.10), pow_tau_word,
+  can_chain (IH 2 iterated), cycl_prim_not_rel, pump_cycl (Lemma 4.3(3) via IH11), relU_mono, rel_mem_relU,
+  lemma47 (Lemma 4.7, form used), cor411 (Cor 4.11), ih5_upto : Stage r → ∀ 1 ≤ i ≤ j ≤ r, IH5 Rel i j
+  ==> IH 5 AT THE NEW RANK r IS DONE (Cor 4.12).
+  NEXT: IH 3 for Rel_r (Lemma 4.5): disjointness (rel_not_lower), powers of primitive (rel_root), inverses and
+  cyclic shifts (need Cycl_{r-1} closed under inverse via IH7 and under cyclic shift via IH11 pumping, Lemma 4.3(2)).
+  PR 185111 open since 19:41 UTC Dec 2; site CI backlogged (no runs yet). Lease released by submit (normal).
