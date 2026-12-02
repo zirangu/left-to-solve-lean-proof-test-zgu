@@ -1281,6 +1281,78 @@ lemma single_letter_prim {x : F} (h : x.toWord.length = 1) : IsPrimitive x := by
   have := cycRed_ne_one_len hb1
   nlinarith
 
+/-! ### Inverses of words -/
+
+lemma invRev_infix {u w : List (Fin 2 × Bool)} (h : u <:+: w) :
+    FreeGroup.invRev u <:+: FreeGroup.invRev w := by
+  obtain ⟨s, t, rfl⟩ := h
+  exact ⟨FreeGroup.invRev t, FreeGroup.invRev s, by
+    simp [FreeGroup.invRev_append, List.append_assoc]⟩
+
+lemma cycRed_inv {A : F} (h : CycRed A) : CycRed A⁻¹ := by
+  intro p q l hw ⟨h1, h2⟩
+  rw [FreeGroup.toWord_inv] at hw
+  have hA : A.toWord = (q.1, !q.2) :: (FreeGroup.invRev l ++ [(p.1, !p.2)]) := by
+    rw [← FreeGroup.invRev_invRev (L₁ := A.toWord), hw]
+    simp [FreeGroup.invRev, List.append_assoc]
+  apply h _ _ _ hA
+  refine ⟨h1.symm, ?_⟩
+  cases hp : p.2 <;> cases hq : q.2 <;> simp_all
+
+lemma pow_inv_toWord (A : F) (k : ℕ) : ((A⁻¹) ^ k).toWord = FreeGroup.invRev ((A ^ k).toWord) := by
+  rw [inv_pow, FreeGroup.toWord_inv]
+
+lemma prim_inv {A : F} (h : IsPrimitive A) : IsPrimitive A⁻¹ := by
+  refine ⟨inv_ne_one.mpr h.1, fun b m hm hb => ?_⟩
+  apply h.2 b⁻¹ m hm
+  rw [inv_pow, hb, inv_inv]
+
+lemma cycContains_inv {x : F} {u : List (Fin 2 × Bool)} (h : CycContains x u) :
+    CycContains x⁻¹ (FreeGroup.invRev u) := by
+  refine ⟨by rw [FreeGroup.toWord_inv, FreeGroup.invRev_length, FreeGroup.invRev_length]; exact h.1, ?_⟩
+  have := invRev_infix h.2
+  rw [FreeGroup.invRev_append] at this
+  rw [FreeGroup.toWord_inv]
+  exact this
+
+/-! ### Rotations of words -/
+
+lemma rot_pow (A B : List (Fin 2 × Bool)) (n : ℕ) :
+    B ++ (List.replicate n (A ++ B)).flatten ++ A = (List.replicate (n + 1) (B ++ A)).flatten := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.replicate_succ, List.flatten_cons, List.replicate_succ (n := n + 1), List.flatten_cons, ← ih]
+    simp [List.append_assoc]
+
+/-- A factor of X³ of length at most |X| is a factor of X². -/
+lemma short_factor {X u : List (Fin 2 × Bool)} (hu : u <:+: X ++ X ++ X) (hl : u.length ≤ X.length) :
+    u <:+: X ++ X := by
+  obtain ⟨p, q, h⟩ := hu
+  rcases Nat.lt_or_ge p.length X.length with hp | hp
+  · have hpre : p ++ u <+: X ++ X := by
+      have h1 : p ++ u <+: X ++ X ++ X := ⟨q, by rw [← h]⟩
+      have h2 : X ++ X <+: X ++ X ++ X := List.prefix_append _ _
+      exact List.prefix_of_prefix_length_le h1 h2 (by simp; omega)
+    exact (List.infix_append_right (l₁ := p)).trans hpre.isInfix
+  · obtain ⟨p1, hp1⟩ : X <+: p := by
+      have h1 : p <+: X ++ X ++ X := ⟨u ++ q, by rw [← h]; simp [List.append_assoc]⟩
+      have h2 : X <+: X ++ X ++ X := by simpa [List.append_assoc] using List.prefix_append X (X ++ X)
+      exact List.prefix_of_prefix_length_le h2 h1 hp
+    refine ⟨p1, q, ?_⟩
+    rw [← hp1] at h
+    have : X ++ (p1 ++ u ++ q) = X ++ (X ++ X) := by simpa [List.append_assoc] using h
+    simpa [List.append_assoc] using List.append_cancel_left this
+
+lemma cycContains_rot {A B u : List (Fin 2 × Bool)} {x x' : F} (hx : x.toWord = A ++ B)
+    (hx' : x'.toWord = B ++ A) (h : CycContains x' u) : CycContains x u := by
+  refine ⟨by have := h.1; rw [hx'] at this; rw [hx]; simp at this ⊢; omega, ?_⟩
+  rw [hx]
+  apply short_factor _ (by have := h.1; rw [hx'] at this; simp at this ⊢; omega)
+  have h2 := h.2
+  rw [hx'] at h2
+  exact h2.trans ⟨A, B, by simp [List.append_assoc]⟩
+
 section Stage
 variable {can : ℕ → F → F} {Rel : ℕ → Set F} {r : ℕ}
 
@@ -1662,9 +1734,248 @@ lemma ih5_upto (hS : Stage can Rel r) {i j : ℕ} (h1 : 1 ≤ i) (hij : i ≤ j)
   · obtain rfl : i = j := by omega
     exact ih5_same hS h1 hj
 
+/-- IH 7 and IH 3 below rank r give: Cycl_k (k < r) is closed under inverses (Lemma 4.3(2)). -/
+lemma cycl_inv (hS : Stage can Rel r) {k : ℕ} (hk : k < r) {A : F} (hA : A ∈ Cycl can Rel k) :
+    A⁻¹ ∈ Cycl can Rel k := by
+  unfold Cycl at hA ⊢
+  by_cases hk0 : k = 0
+  · rw [if_pos hk0] at hA ⊢
+    exact cycRed_inv hA
+  rw [if_neg hk0] at hA ⊢
+  obtain ⟨hcr, ⟨B, ⟨B0, hB0⟩, hocc⟩, A1, K, hK, hAe, hA1p, hA1n⟩ := hA
+  have h7 := (hS.2.2 k hk).2.2.1.2.1
+  refine ⟨cycRed_inv hcr, ⟨B⁻¹, ⟨B0⁻¹, by rw [h7, hB0]⟩, ?_⟩, A1⁻¹, K, hK, by rw [hAe, inv_pow], prim_inv hA1p, ?_⟩
+  · rw [pow_inv_toWord, FreeGroup.toWord_inv]
+    exact invRev_infix hocc
+  · intro hmem
+    apply hA1n
+    simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hmem ⊢
+    obtain ⟨j, hj, hjm⟩ := hmem
+    refine ⟨j, hj, ?_⟩
+    have h3 := (hS.2.2 j (by omega)).2.1.1
+    have := h3 _ hjm
+    rwa [inv_pow, inv_inv] at this
+
+/-- Membership of a relator of rank 1 ≤ i ≤ r in Rel_i is closed under inverting the root. -/
+lemma rel_inv (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {x : F}
+    (hx : x ^ nE ∈ Rel i) : (x⁻¹) ^ nE ∈ Rel i := by
+  obtain ⟨hxp, hxc, hcyc⟩ := rel_root hS h1 hi hx
+  have hcyci : (x⁻¹) ^ nE ∈ Cycl can Rel (i - 1) := by
+    rw [inv_pow]; exact cycl_inv hS (by omega) hcyc
+  have hdef := stage_relDef hS hi
+  unfold RelDef at hdef
+  rcases (show i = 1 ∨ i = 2 ∨ 3 ≤ i by omega) with rfl | rfl | h3
+  · simp only [if_neg (show (1 : ℕ) ≠ 0 by omega), if_pos rfl] at hdef
+    rw [hdef]
+    refine ⟨x⁻¹, rfl, hcyci, ?_⟩
+    rw [FreeGroup.toWord_inv, FreeGroup.invRev_length]
+    exact rel_one_len hS hi hx
+  · simp only [if_neg (show (2 : ℕ) ≠ 0 by omega), if_neg (show (2 : ℕ) ≠ 1 by omega),
+      if_pos rfl] at hdef
+    have hx' := hx
+    rw [hdef] at hx' ⊢
+    obtain ⟨x', e, -, -, hl, hcond⟩ := hx'
+    have : x = x' := root_unique (by unfold nE; omega) e (cycl_cycRed hcyc)
+    subst this
+    refine ⟨x⁻¹, rfl, hcyci, prim_inv hxp, by rw [FreeGroup.toWord_inv, FreeGroup.invRev_length]; exact hl,
+      fun a ha ha1 hc => ?_⟩
+    apply hcond a⁻¹ (by simpa [Cycl] using cycRed_inv (cycl_cycRed ha)) (inv_ne_one.mpr ha1)
+    have := cycContains_inv hc
+    rwa [inv_inv, ← pow_inv_toWord] at this
+  · simp only [if_neg (show i ≠ 0 by omega), if_neg (show i ≠ 1 by omega),
+      if_neg (show i ≠ 2 by omega)] at hdef
+    have hcond := rel_cond hS h3 hi hx
+    rw [hdef]
+    refine ⟨x⁻¹, rfl, hcyci, prim_inv hxp, fun a ha hap hc => ?_⟩
+    have hc' := cycContains_inv hc
+    rw [inv_inv, ← pow_inv_toWord] at hc'
+    have hmem := hcond a⁻¹ (by simpa [Cycl] using cycRed_inv (cycl_cycRed ha)) (prim_inv hap) hc'
+    simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hmem ⊢
+    obtain ⟨j, hj, hjm⟩ := hmem
+    refine ⟨j, hj, ?_⟩
+    have h3' := (hS.2.2 j (by omega)).2.1.1
+    have := h3' _ hjm
+    rwa [inv_pow, inv_inv] at this
+
+lemma mk_flatten_pow {L : List (Fin 2 × Bool)} (h : FreeGroup.IsReduced L) (n : ℕ) :
+    FreeGroup.mk (List.replicate n L).flatten = FreeGroup.mk L ^ n := by
+  rw [pow_mk_flatten, FreeGroup.toWord_mk, h.reduce_eq]
+
+/-- Rotating the root of a relator gives a relator of the same rank. -/
+lemma rel_rot (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {x : F}
+    (hx : x ^ nE ∈ Rel i) {A B : List (Fin 2 × Bool)} (hAB : x.toWord = A ++ B) :
+    FreeGroup.mk (B ++ A) ^ nE ∈ Rel i := by
+  obtain ⟨hxp, hxc, hcyc⟩ := rel_root hS h1 hi hx
+  have hn : nE ≠ 0 := by unfold nE; omega
+  have hX3 : FreeGroup.IsReduced (List.replicate 3 x.toWord).flatten :=
+    ((isCycRed_of_cycRed hxc).flatten_replicate 3).isReduced
+  have hBABA : FreeGroup.IsReduced (B ++ A ++ (B ++ A)) :=
+    hX3.infix ⟨A, B, by rw [hAB]; simp [List.replicate_succ, List.append_assoc]⟩
+  have hBAred : FreeGroup.IsReduced (B ++ A) := hBABA.infix (List.infix_append_left)
+  set y : F := FreeGroup.mk (B ++ A) with hydef
+  have hyw : y.toWord = B ++ A := by rw [FreeGroup.toWord_mk, hBAred.reduce_eq]
+  have hyc : CycRed y := by
+    intro p q l h ⟨e1, e2⟩
+    rw [hyw] at h
+    rw [h] at hBABA
+    have hpq : FreeGroup.IsReduced [q, p] :=
+      hBABA.infix ⟨p :: l, l ++ [q], by simp [List.append_assoc]⟩
+    rw [FreeGroup.isReduced_cons_cons] at hpq
+    exact e2 (hpq.1 e1.symm).symm
+  have hxeq : x = FreeGroup.mk A * FreeGroup.mk B := by
+    rw [FreeGroup.mul_mk, ← hAB, FreeGroup.mk_toWord]
+  have hconj : y = (FreeGroup.mk A)⁻¹ * x * FreeGroup.mk A := by
+    rw [hxeq, hydef, ← FreeGroup.mul_mk]; group
+  have hyp : IsPrimitive y := by
+    refine ⟨fun h => hxp.1 ?_, fun b m hm hb => ?_⟩
+    · have hx' : x = FreeGroup.mk A * y * (FreeGroup.mk A)⁻¹ := by rw [hconj]; group
+      rw [hx', h]; group
+    · apply hxp.2 (FreeGroup.mk A * b * (FreeGroup.mk A)⁻¹) m hm
+      rw [conj_pow, hb, hconj]; group
+  have hlen : y.toWord.length = x.toWord.length := by rw [hyw, hAB]; simp; omega
+  have hxnot := rel_not_lower hS h1 hi hx
+  have hcycl : y ^ nE ∈ Cycl can Rel (i - 1) := by
+    unfold Cycl
+    by_cases hi1 : i - 1 = 0
+    · rw [if_pos hi1]; exact cycRed_pow hyc _
+    rw [if_neg hi1]
+    have hcyc' := hcyc
+    unfold Cycl at hcyc'
+    rw [if_neg hi1] at hcyc'
+    obtain ⟨-, ⟨B0, hB0, hocc⟩, -⟩ := hcyc'
+    have hxtau : (x ^ tau).toWord <:+: B0.toWord := by
+      have hp : (x ^ tau).toWord <+: ((x ^ nE) ^ tau).toWord := by
+        rw [← pow_mul, cycRed_pow_toWord hxc, cycRed_pow_toWord hxc]
+        obtain ⟨e, he⟩ : ∃ e, nE * tau = tau + e := ⟨nE * tau - tau, by unfold nE tau; omega⟩
+        rw [he, List.replicate_add, List.flatten_append]
+        exact List.prefix_append _ _
+      exact hp.isInfix.trans hocc
+    obtain ⟨s0, t0, hst⟩ := hxtau
+    have h11 := (hS.2.2 (i - 1) (by omega)).2.2.2.2.1
+    obtain ⟨C, hC, hCw⟩ := h11 x s0 t0 s0 t0 hxp hxnot ⟨B0, hB0, hst.symm⟩ ⟨B0, hB0, hst.symm⟩
+      (nE * tau + 1) (by unfold nE tau; omega)
+    refine ⟨cycRed_pow hyc _, ⟨C, hC, ?_⟩, y, nE, by unfold nE; omega, rfl, hyp, ?_⟩
+    · rw [hCw, ← pow_mul, cycRed_pow_toWord hyc, cycRed_pow_toWord hxc, hyw, hAB, ← rot_pow B A]
+      exact ⟨s0 ++ A, B ++ t0, by simp [List.append_assoc]⟩
+    · intro hmem
+      apply hxnot
+      simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hmem ⊢
+      obtain ⟨j, hj, hjm⟩ := hmem
+      refine ⟨j, hj, ?_⟩
+      have h3c := (hS.2.2 j (by omega)).2.1.2.1
+      obtain ⟨k, hk⟩ : ∃ k, nE = k + 1 := ⟨nE - 1, by omega⟩
+      have hw : (y ^ nE).toWord = B ++ (A ++ (List.replicate k (B ++ A)).flatten) := by
+        rw [cycRed_pow_toWord hyc, hyw, hk, List.replicate_succ, List.flatten_cons]
+        simp [List.append_assoc]
+      have hm := h3c _ hjm B (A ++ (List.replicate k (B ++ A)).flatten) hw
+      have hre : A ++ (List.replicate k (B ++ A)).flatten ++ B = (x ^ nE).toWord := by
+        rw [cycRed_pow_toWord hxc, hAB, hk, rot_pow B A k]
+      rwa [hre, FreeGroup.mk_toWord] at hm
+  have hdef := stage_relDef hS hi
+  unfold RelDef at hdef
+  rcases (show i = 1 ∨ i = 2 ∨ 3 ≤ i by omega) with rfl | rfl | h3
+  · simp only [if_neg (show (1 : ℕ) ≠ 0 by omega), if_pos rfl] at hdef
+    rw [hdef]
+    exact ⟨y, rfl, hcycl, by rw [hlen]; exact rel_one_len hS hi hx⟩
+  · simp only [if_neg (show (2 : ℕ) ≠ 0 by omega), if_neg (show (2 : ℕ) ≠ 1 by omega),
+      if_pos rfl] at hdef
+    have hx2 := hx
+    rw [hdef] at hx2 ⊢
+    obtain ⟨x0, e, -, -, hl, hcond⟩ := hx2
+    have hx0 : x = x0 := root_unique hn e (cycl_cycRed hcyc)
+    subst hx0
+    exact ⟨y, rfl, hcycl, hyp, by rw [hlen]; exact hl,
+      fun a ha ha1 hc => hcond a ha ha1 (cycContains_rot hAB hyw hc)⟩
+  · simp only [if_neg (show i ≠ 0 by omega), if_neg (show i ≠ 1 by omega),
+      if_neg (show i ≠ 2 by omega)] at hdef
+    have hcond := rel_cond hS h3 hi hx
+    rw [hdef]
+    exact ⟨y, rfl, hcycl, hyp, fun a ha hap hc => hcond a ha hap (cycContains_rot hAB hyw hc)⟩
+
+/-- Relators of rank 1 ≤ i ≤ r are closed under cyclic shifts. -/
+lemma rel_shift (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {x : F}
+    (hx : x ^ nE ∈ Rel i) : ∀ (m : ℕ) (s t : List (Fin 2 × Bool)), s.length = m →
+      (x ^ nE).toWord = s ++ t → FreeGroup.mk (t ++ s) ∈ Rel i := by
+  obtain ⟨hxp, hxc, -⟩ := rel_root hS h1 hi hx
+  have hX1 := cycRed_ne_one_len hxp.1
+  obtain ⟨k, hk⟩ : ∃ k, nE = k + 1 := ⟨nE - 1, by unfold nE; omega⟩
+  set R := (List.replicate k x.toWord).flatten with hR
+  have hxw : (x ^ nE).toWord = x.toWord ++ R := by
+    rw [cycRed_pow_toWord hxc, hk, List.replicate_succ, List.flatten_cons]
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+  intro s t hm hst
+  rcases Nat.lt_or_ge s.length x.toWord.length with hlt | hge
+  · obtain ⟨B, hB⟩ : s <+: x.toWord := by
+      have h1' : s <+: (x ^ nE).toWord := ⟨t, hst.symm⟩
+      have h2' : x.toWord <+: (x ^ nE).toWord := ⟨_, hxw.symm⟩
+      exact List.prefix_of_prefix_length_le h1' h2' hlt.le
+    have ht : t = B ++ R := by
+      rw [hxw, ← hB, List.append_assoc] at hst
+      exact (List.append_cancel_left hst).symm
+    have hts : t ++ s = (List.replicate nE (B ++ s)).flatten := by
+      rw [ht, hk, ← rot_pow s B k, hR, ← hB]
+    have hBs : FreeGroup.IsReduced (B ++ s) :=
+      (((isCycRed_of_cycRed hxc).flatten_replicate 2).isReduced).infix
+        ⟨s, B, by rw [← hB]; simp [List.replicate_succ, List.append_assoc]⟩
+    rw [hts, mk_flatten_pow hBs]
+    exact rel_rot hS h1 hi hx hB.symm
+  · obtain ⟨s1, hs1⟩ : x.toWord <+: s := by
+      have h1' : s <+: (x ^ nE).toWord := ⟨t, hst.symm⟩
+      have h2' : x.toWord <+: (x ^ nE).toWord := ⟨_, hxw.symm⟩
+      exact List.prefix_of_prefix_length_le h2' h1' hge
+    have hrest : s1 ++ t = R := by
+      rw [hxw, ← hs1, List.append_assoc] at hst
+      exact (List.append_cancel_left hst).symm
+    have hnew : (x ^ nE).toWord = s1 ++ (t ++ x.toWord) := by
+      have e : (x ^ nE).toWord = R ++ x.toWord := by
+        rw [cycRed_pow_toWord hxc, hk, List.replicate_succ', List.flatten_append, hR]
+        simp
+      rw [e, ← hrest, List.append_assoc]
+    have hres := ih s1.length (by rw [← hm, ← hs1]; simp; omega) s1 (t ++ x.toWord) rfl hnew
+    rwa [List.append_assoc, hs1] at hres
+
+lemma rel_mem_pow (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {y : F}
+    (hy : y ∈ Rel i) : ∃ x : F, y = x ^ nE := by
+  have hdef := stage_relDef hS hi
+  unfold RelDef at hdef
+  rcases (show i = 1 ∨ i = 2 ∨ 3 ≤ i by omega) with rfl | rfl | h3
+  · simp only [if_neg (show (1 : ℕ) ≠ 0 by omega), if_pos rfl] at hdef
+    rw [hdef] at hy; obtain ⟨x, e, -⟩ := hy; exact ⟨x, e⟩
+  · simp only [if_neg (show (2 : ℕ) ≠ 0 by omega), if_neg (show (2 : ℕ) ≠ 1 by omega),
+      if_pos rfl] at hdef
+    rw [hdef] at hy; obtain ⟨x, e, -⟩ := hy; exact ⟨x, e⟩
+  · simp only [if_neg (show i ≠ 0 by omega), if_neg (show i ≠ 1 by omega),
+      if_neg (show i ≠ 2 by omega)] at hdef
+    rw [hdef] at hy; obtain ⟨x, e, -⟩ := hy; exact ⟨x, e⟩
+
+/-- Lemma 4.5: IH 3 holds for the relators of the new rank r. -/
+lemma ih3_new (hS : Stage can Rel r) (hr : 1 ≤ r) : IH3 Rel r := by
+  refine ⟨?_, ?_, ?_, fun _ y hy => ?_⟩
+  · intro y hy
+    obtain ⟨x, hxy⟩ := rel_mem_pow hS hr le_rfl hy
+    rw [hxy] at hy ⊢
+    rw [← inv_pow]
+    exact rel_inv hS hr le_rfl hy
+  · intro y hy s t hst
+    obtain ⟨x, hxy⟩ := rel_mem_pow hS hr le_rfl hy
+    rw [hxy] at hy hst
+    exact rel_shift hS hr le_rfl hy _ s t rfl hst
+  · intro j hj
+    rw [Set.disjoint_left]
+    intro y hyj hyr
+    obtain ⟨x, hxy⟩ := rel_mem_pow hS hr le_rfl hyr
+    rw [hxy] at hyj hyr
+    exact rel_not_lower hS hr le_rfl hyr (rel_mem_relU (by omega) (by omega) hyj)
+  · obtain ⟨x, hxy⟩ := rel_mem_pow hS hr le_rfl hy
+    rw [hxy] at hy
+    exact ⟨x, (rel_root hS hr le_rfl hy).1, hxy⟩
+
 end Stage
 
 end ART
 
-#print axioms ART.cor411
-#print axioms ART.ih5_upto
+#print axioms ART.rel_rot
+#print axioms ART.rel_shift
+#print axioms ART.ih3_new

@@ -279,3 +279,9 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
   NEXT: IH 3 for Rel_r (Lemma 4.5): disjointness (rel_not_lower), powers of primitive (rel_root), inverses and
   cyclic shifts (need Cycl_{r-1} closed under inverse via IH7 and under cyclic shift via IH11 pumping, Lemma 4.3(2)).
   PR 185111 open since 19:41 UTC Dec 2; site CI backlogged (no runs yet). Lease released by submit (normal).
+- S1 COMPLETE (std axioms): invRev_infix, cycRed_inv, pow_inv_toWord, prim_inv, cycContains_inv, cycl_inv
+  (Lemma 4.3(2) inverses, via IH7), rel_inv, rot_pow, short_factor, cycContains_rot, mk_flatten_pow, rel_rot,
+  rel_shift (cyclic shifts), rel_mem_pow, ih3_new : Stage r → 1 ≤ r → IH3 Rel r  (Lemma 4.5).
+  ==> Of the stage-(r+1) clauses at rank r, IH3 and IH5 (all pairs up to r) are DONE; RelDef r is given by Stage r.
+  Everything else at rank r (IH1/2, IH4, IH6-13, IH13s, RelDef r+1) depends on the new canonical form can_r, i.e. the
+  construction of Sections 4.4–6 (S2–S5). Gotcha: never `obtain ⟨x, rfl⟩` on `y = x ^ nE` (maxRecDepth); rw instead.
