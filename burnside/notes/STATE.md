@@ -243,3 +243,27 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
   * C:\fc\ScratchAll.lean = IH + base + limit + inlined split: base_closes_H1, limit_closes_H3,
     target_of_step : H2 → Target, all std axioms. EVERYTHING NOW REDUCES TO THE INDUCTION STEP H2 (Sections 4–7).
   * Gotcha: when splicing by docstring, H3b's docstring also starts "Corollary 8.7 (the inclusion used)".
+  * Pushed f544f9f to GitHub. PR FILING STARTED (user approved the PR chain): level-1 reduction <id>.R1 checked +
+    submitted + `send` running (task b5dfrr4eu). After it merges: file proof of <id>.R1.H2 (filing/proof_...H2.lean),
+    then level-2 reduction (filing/reduction_...R1.H1.R1.lean), then base proof (H1) and limit proof (H3) for it.
+    The H3 proof file must inline the limit development (Limit.lean section) since proofs may contain lemmas.
+
+## INDUCTION STEP ROADMAP (user approved starting it)
+ Index of Sections 4–7 in step_index.txt (167 items: 67 lemmas, 40 cor, 34 rem, 17 def, 9 prop, ~60 pages).
+ The step cannot be split into independent hypotheses (shared construction), so work bottom-up:
+  S1 (consequences of Stage only, reusable, provable now): Lemma 4.3 (Cycl properties), Cor 4.8, Lemma 4.9
+     (small cancellation between relators, from IH5), Remark 4.13 (uniqueness of the period), Cor 3.7–3.10.
+  S2 §4.4–4.7 turns of rank r: Def 4.14 occurrences, 4.15 prolongations, 4.21 turns, inverse turns, commuting turns.
+  S3 §4.8 λ-semicanonical forms (Def 4.63/4.64).
+  S4 §5 certification sequences / winner sides (Def 5.3, 5.11, 5.16 deglex, 5.18).
+  S5 §6 canonical form of rank r (Def 6.21) — the construction of can_r and Rel_r data.
+  S6 §7 verify IH 1–13 (+ Lemma 7.24) at rank r: Props 7.x.
+ Start with S1 in C:\fc\ScratchStep.lean (= ScratchLimit content + step lemmas).
+ S1 progress: PROVED (std axioms) hasPeriod_flatten_replicate, getElem?_flatten_replicate, eq_flatten_of_hasPeriod,
+   fine_wilf_free (Lemma 4.9, via Mathlib List.HasPeriod.gcd), fine_wilf_prim (long common prefix of powers of
+   primitive cyclically reduced words ⇒ equal), cycRed_of_pow, root_unique.
+ S1 NEXT: rel_shape (relators = x^n, x primitive & cycred, per RelDef i for i ≤ r); Cycl_{r-1} ∩ RelU 0 (r-1) = ∅
+   (Lemma 4.3(4), via root uniqueness/fine_wilf_prim); Cor 4.6; Lemma 4.10 (same-rank IH5); Lemma 4.3(3) +
+   Lemma 4.7 + Cor 4.8; Cor 4.11 (cross-rank IH5); assemble `ih5_new : Stage can Rel r → ∀ i ≤ r, IH5 Rel i r`
+   and `ih3_new` (Lemma 4.5).
+ PR: level-1 reduction send running in background (task b5dfrr4eu); check `gh pr list --author zirangu`.
