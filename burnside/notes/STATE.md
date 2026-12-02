@@ -218,3 +218,17 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
 - tick 18: beat ok. Lemma 8.1 toolkit proved (congruence, unique cancellation word, stabilisation). Next: Lemma 8.1.
 - tick 19: beat ok. Lemma 8.1 proved (std axioms). Next: Prop 8.2 steps (i)–(iv).
 - tick 20: beat ok. PROP 8.2 / H3a PROVED (std axioms). Limit now needs only H3b (Cor 8.7). Next: plan Cor 8.7.
+- saved: copied to workspace repo burnside/ (lean/, filing/, notes/, README), commit d9b4fe9, pushed to
+  github.com/zirangu/left-to-solve-lean-proof-test-zgu (public). Write-up page: https://claude.ai/artifact/G81jGv5YL47dhpGHJKH9Fv
+  When resuming work, re-copy updated scratch files into burnside/ and commit (ask before pushing).
+- tick 21: beat ok. Cor 8.7 PLAN + statements drafted in ScratchLimit.lean ("Corollary 8.7 (plan)"):
+    lemma85 (sorry), prop86 (sorry), cor87 (proved from prop86 by conjugating to the cyclic core, one small sorry:
+    CycRed (mk (reduceCyclically L)) — from IsCyclicallyReduced via toWord_mk_of_isReduced).
+  Plan: prop86 — pick r past every rank j whose relator roots fit inside W (finitely many words of bounded length;
+    relator sets pairwise disjoint), so W is 45-free (3τ) of rank j for all j ≥ r; IH13 at r gives can_r(A^K) =
+    T Ã^{K-γ} S; IH13s carries Ã unchanged to every rank ≥ r; so Ã^τ occurs in Can_i for all i (Can_i ⊇ Can_r for
+    i < r); lemma85 on the primitive root of Ã gives Ã^n ∈ H; A conjugate to Ã mod H ⇒ W^n ∈ H.
+  lemma85 — induction on |a|: either a^n already in some Rel, or a ∈ Cycl_i for all i; |a| = 1 ⇒ Rel_1; else all b
+    with b^τ cyclically inside a are shorter ⇒ b^n ∈ Rel_{j_b}; take r > all j_b (r ≥ 3) ⇒ a^n ∈ Rel_r by RelDef r.
+    Needs Lemma 4.3(3) (powers stay in Cycl, via IH11) and finiteness of bounded-length words.
+- PAUSED by user (loop job 8b31123d cancelled) after tick 21. Lease will lapse without beats; next beat revives it.

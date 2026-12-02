@@ -600,6 +600,39 @@ theorem H3a_holds : H3a := by
   rw [mul_one, mul_one] at this
   rw [← this, cn_fix hT i (hr0 i)]
 
+
+/-! ### Corollary 8.7 (plan; statements only) -/
+
+/-- Lemma 8.5: a primitive word whose τ-th power occurs in canonical words of every rank has its
+n-th power among the relators. -/
+lemma lemma85 (hT : Tower sys) (a : F) (ha : IsPrimitive a) (hcr : CycRed a)
+    (hocc : ∀ i, ∃ C ∈ Set.range (cn sys i), (a ^ tau).toWord <:+: C.toWord) :
+    ∃ r, a ^ nE ∈ rl sys r := by
+  sorry
+
+/-- Proposition 8.6: for every cyclically reduced W, W^n lies in ⟨⟨⋃ Rel_i⟩⟩. -/
+lemma prop86 (hT : Tower sys) (W : F) (hW : CycRed W) :
+    W ^ nE ∈ Subgroup.normalClosure (⋃ i, rl sys i) := by
+  sorry
+
+/-- Corollary 8.7 (the inclusion used), from Proposition 8.6 by conjugating to the cyclic core. -/
+lemma cor87 (hT : Tower sys) (w : F) : w ^ nE ∈ Subgroup.normalClosure (⋃ i, rl sys i) := by
+  set L := w.toWord
+  set c := FreeGroup.reduceCyclically.conjugator L
+  set R := FreeGroup.reduceCyclically L
+  have hconj := FreeGroup.reduceCyclically.conj_conjugator_reduceCyclically L
+  have hRc : FreeGroup.IsCyclicallyReduced R :=
+    FreeGroup.reduceCyclically.isCyclicallyReduced FreeGroup.isReduced_toWord
+  have hw : w = FreeGroup.mk c * FreeGroup.mk R * (FreeGroup.mk c)⁻¹ := by
+    rw [FreeGroup.inv_mk, FreeGroup.mul_mk, FreeGroup.mul_mk, hconj]
+    exact FreeGroup.mk_toWord.symm
+  have hW : CycRed (FreeGroup.mk R) := by
+    sorry
+  have h := prop86 hT (FreeGroup.mk R) hW
+  have := (Subgroup.normalClosure_normal).conj_mem _ h (FreeGroup.mk c)
+  rw [hw, conj_pow]
+  exact this
+
 end Glue
 
 theorem H3_of_split (ha : H3a) (hb : H3b) : ∀ sys, Tower sys → Target :=
@@ -609,4 +642,3 @@ end ART
 
 #print axioms ART.limit_glue
 #print axioms ART.H3_of_split
-#print axioms ART.H3a_holds
