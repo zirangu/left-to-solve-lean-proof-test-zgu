@@ -1226,7 +1226,231 @@ lemma root_unique {x y : F} {m : ℕ} (hm : m ≠ 0) (hxy : x ^ m = y ^ m) (h : 
   rwa [List.replicate_succ, List.flatten_cons, List.take_left, List.replicate_succ,
     List.flatten_cons, hlen, List.take_left] at this
 
+
+/-! ### Relators of rank i ≤ r: shape and roots (Section 4.3) -/
+
+/-- If x is primitive and cyclically reduced and x^n = A^K with A primitive, then A = x, K = n. -/
+lemma prim_pow_eq {x A : F} (hx : IsPrimitive x) (hxc : CycRed x) (hA : IsPrimitive A)
+    {n K : ℕ} (hn : 2 ≤ n) (hK : 1 ≤ K) (h : x ^ n = A ^ K) : A = x ∧ K = n := by
+  have hxn : CycRed (x ^ n) := cycRed_pow hxc n
+  have hAc : CycRed A := cycRed_of_pow (by omega) (h ▸ hxn)
+  have hlen : n * x.toWord.length = K * A.toWord.length := by
+    rw [← length_pow_of_cycRed hxc, ← length_pow_of_cycRed hAc, h]
+  have hx1 := cycRed_ne_one_len hx.1
+  have hA1 := cycRed_ne_one_len hA.1
+  have hK2 : 2 ≤ K := by
+    by_contra hk
+    have hK1 : K = 1 := by omega
+    rw [hK1, pow_one] at h
+    exact hA.2 x n hn h
+  have hxA : x = A := by
+    apply fine_wilf_prim hxc hAc hx hA (n := n * K) (c := (x ^ n).toWord)
+    · rw [cycRed_pow_toWord hxc, cycRed_pow_toWord hxc]
+      obtain ⟨e, he⟩ : ∃ e, n * K = n + e :=
+        ⟨n * K - n, (Nat.add_sub_cancel' (Nat.le_mul_of_pos_right n hK)).symm⟩
+      rw [he, List.replicate_add, List.flatten_append]
+      exact List.prefix_append _ _
+    · have e2 : A ^ (n * K) = x ^ (n * n) := by
+        rw [mul_comm n K, pow_mul, ← h, ← pow_mul]
+      rw [e2, cycRed_pow_toWord hxc, cycRed_pow_toWord hxc]
+      obtain ⟨e, he⟩ : ∃ e, n * n = n + e :=
+        ⟨n * n - n, (Nat.add_sub_cancel' (Nat.le_mul_of_pos_right n (by omega))).symm⟩
+      rw [he, List.replicate_add, List.flatten_append]
+      exact List.prefix_append _ _
+    · rw [length_pow_of_cycRed hxc]
+      have h1 : 2 * x.toWord.length ≤ n * x.toWord.length := Nat.mul_le_mul_right _ hn
+      have h2 : 2 * A.toWord.length ≤ K * A.toWord.length := Nat.mul_le_mul_right _ hK2
+      omega
+  subst hxA
+  refine ⟨rfl, ?_⟩
+  have := hlen
+  exact (Nat.eq_of_mul_eq_mul_right hx1 this).symm
+
+/-- A word of length one is primitive. -/
+lemma single_letter_prim {x : F} (h : x.toWord.length = 1) : IsPrimitive x := by
+  have hx1 : x ≠ 1 := by rintro rfl; simp at h
+  refine ⟨hx1, fun b m hm hbm => ?_⟩
+  have hxc : CycRed x := by
+    intro p q l hw
+    have := congrArg List.length hw
+    simp at this; omega
+  have hbc : CycRed b := cycRed_of_pow (by omega) (hbm ▸ hxc)
+  have hb1 : b ≠ 1 := by rintro rfl; rw [one_pow] at hbm; exact hx1 hbm.symm
+  have := length_pow_of_cycRed hbc m
+  rw [hbm, h] at this
+  have := cycRed_ne_one_len hb1
+  nlinarith
+
+section Stage
+variable {can : ℕ → F → F} {Rel : ℕ → Set F} {r : ℕ}
+
+lemma stage_relDef (hS : Stage can Rel r) {i : ℕ} (hi : i ≤ r) : RelDef can Rel i := by
+  rcases Nat.lt_or_ge i r with h | h
+  · exact (hS.2.2 i h).1
+  · obtain rfl : i = r := by omega
+    exact hS.2.1
+
+lemma cycl_cycRed {i : ℕ} {A : F} (h : A ∈ Cycl can Rel i) : CycRed A := by
+  unfold Cycl at h
+  split_ifs at h
+  · exact h
+  · exact h.1
+
+/-- Relators of rank 1 ≤ i ≤ r are n-th powers of primitive cyclically reduced words whose n-th
+power is cyclically canonical of rank i - 1. -/
+lemma rel_root (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {x : F}
+    (hx : x ^ nE ∈ Rel i) :
+    IsPrimitive x ∧ CycRed x ∧ x ^ nE ∈ Cycl can Rel (i - 1) := by
+  have hdef := stage_relDef hS hi
+  have hn : nE ≠ 0 := by unfold nE; omega
+  -- extract the defining root x' of the relator
+  obtain ⟨x', hx', hcyc, hprim⟩ : ∃ x' : F, x ^ nE = x' ^ nE ∧ x ^ nE ∈ Cycl can Rel (i - 1) ∧
+      IsPrimitive x' := by
+    unfold RelDef at hdef
+    rcases (show i = 1 ∨ i = 2 ∨ 3 ≤ i by omega) with rfl | rfl | h3
+    · simp only [if_neg (show (1 : ℕ) ≠ 0 by omega), if_pos rfl] at hdef
+      rw [hdef] at hx
+      obtain ⟨x', e, hc, hl⟩ := hx
+      exact ⟨x', e, hc, single_letter_prim hl⟩
+    · simp only [if_neg (show (2 : ℕ) ≠ 0 by omega), if_neg (show (2 : ℕ) ≠ 1 by omega),
+        if_pos rfl] at hdef
+      rw [hdef] at hx
+      obtain ⟨x', e, hc, hp, -⟩ := hx
+      exact ⟨x', e, hc, hp⟩
+    · simp only [if_neg (show i ≠ 0 by omega), if_neg (show i ≠ 1 by omega),
+        if_neg (show i ≠ 2 by omega)] at hdef
+      rw [hdef] at hx
+      obtain ⟨x', e, hc, hp, -⟩ := hx
+      exact ⟨x', e, hc, hp⟩
+  have hxe : x = x' := root_unique hn hx' (cycl_cycRed hcyc)
+  subst hxe
+  exact ⟨hprim, cycRed_of_pow hn (cycl_cycRed hcyc), hcyc⟩
+
+lemma rel_ne_one {x : F} (hx : IsPrimitive x) : x ^ nE ≠ 1 := fun h =>
+  hx.1 ((pow_eq_one_iff.mp h).resolve_right (by unfold nE; omega))
+
+/-- Lemma 4.3(4) for relators: a relator of rank i is not a relator of any lower rank. -/
+lemma rel_not_lower (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {x : F}
+    (hx : x ^ nE ∈ Rel i) : x ^ nE ∉ RelU Rel 0 (i - 1) := by
+  obtain ⟨hxp, hxc, hcyc⟩ := rel_root hS h1 hi hx
+  intro hmem
+  by_cases hi1 : i - 1 = 0
+  · -- the only lower rank is 0, where Rel 0 = {1}
+    have h0 : Rel 0 = {1} := by
+      have := stage_relDef hS (i := 0) (by omega)
+      simpa [RelDef] using this
+    simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hmem
+    obtain ⟨j, hj, hjm⟩ := hmem
+    obtain rfl : j = 0 := by omega
+    rw [h0] at hjm
+    exact rel_ne_one hxp hjm
+  · unfold Cycl at hcyc
+    rw [if_neg hi1] at hcyc
+    obtain ⟨-, -, A1, K, hK, hA, hA1p, hA1n⟩ := hcyc
+    obtain ⟨rfl, -⟩ := prim_pow_eq hxp hxc hA1p (by unfold nE; omega) hK hA
+    exact hA1n hmem
+
+/-- The condition in the definition of Rel_i on the root of a relator. -/
+lemma rel_cond (hS : Stage can Rel r) {i : ℕ} (h3 : 3 ≤ i) (hi : i ≤ r) {y : F}
+    (hy : y ^ nE ∈ Rel i) :
+    ∀ a ∈ Cycl can Rel 0, IsPrimitive a → CycContains y (a ^ tau).toWord →
+      a ^ nE ∈ RelU Rel 1 (i - 1) := by
+  have hdef := stage_relDef hS hi
+  unfold RelDef at hdef
+  simp only [if_neg (show i ≠ 0 by omega), if_neg (show i ≠ 1 by omega),
+    if_neg (show i ≠ 2 by omega)] at hdef
+  have hy' := hy
+  rw [hdef] at hy'
+  obtain ⟨y', e, hc, -, hcond⟩ := hy'
+  have : y = y' := root_unique (by unfold nE; omega) e (cycl_cycRed hc)
+  subst this
+  exact hcond
+
+lemma rel_cond2 (hS : Stage can Rel r) (h2 : 2 ≤ r) {y : F} (hy : y ^ nE ∈ Rel 2) :
+    ∀ a ∈ Cycl can Rel 0, a ≠ 1 → ¬ CycContains y (a ^ tau).toWord := by
+  have hdef := stage_relDef hS h2
+  unfold RelDef at hdef
+  simp only [if_neg (show (2 : ℕ) ≠ 0 by omega), if_neg (show (2 : ℕ) ≠ 1 by omega),
+    if_pos rfl] at hdef
+  have hy' := hy
+  rw [hdef] at hy'
+  obtain ⟨y', e, hc, -, -, hcond⟩ := hy'
+  have : y = y' := root_unique (by unfold nE; omega) e (cycl_cycRed hc)
+  subst this
+  exact hcond
+
+lemma rel_one_len (hS : Stage can Rel r) (h1 : 1 ≤ r) {y : F} (hy : y ^ nE ∈ Rel 1) :
+    y.toWord.length = 1 := by
+  have hdef := stage_relDef hS h1
+  unfold RelDef at hdef
+  simp only [if_neg (show (1 : ℕ) ≠ 0 by omega), if_pos rfl] at hdef
+  have hy' := hy
+  rw [hdef] at hy'
+  obtain ⟨y', e, hc, hl⟩ := hy'
+  have : y = y' := root_unique (by unfold nE; omega) e (cycl_cycRed hc)
+  subst this
+  exact hl
+
+/-- Corollary 4.6: for relators x^n, y^n of the same rank, x^τ is not cyclically contained in y. -/
+lemma cor46 (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) {x y : F}
+    (hx : x ^ nE ∈ Rel i) (hy : y ^ nE ∈ Rel i) : ¬ CycContains y (x ^ tau).toWord := by
+  obtain ⟨hxp, hxc, -⟩ := rel_root hS h1 hi hx
+  have hx0 : x ∈ Cycl can Rel 0 := by simp [Cycl, hxc]
+  rcases (show i = 1 ∨ i = 2 ∨ 3 ≤ i by omega) with rfl | rfl | h3
+  · intro hc
+    have := hc.1
+    rw [length_pow_of_cycRed hxc, rel_one_len hS hi hy] at this
+    have := cycRed_ne_one_len hxp.1
+    unfold tau at *
+    omega
+  · exact rel_cond2 hS hi hy x hx0 hxp.1
+  · intro hc
+    have hlow := rel_cond hS h3 hi hy x hx0 hxp hc
+    apply rel_not_lower hS h1 hi hx
+    simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hlow ⊢
+    obtain ⟨j, hj, hjm⟩ := hlow
+    exact ⟨j, ⟨by omega, hj.2⟩, hjm⟩
+
+/-- Lemma 4.10 (IH 5 within one rank): distinct relators of the same rank share short prefixes. -/
+lemma ih5_same (hS : Stage can Rel r) {i : ℕ} (h1 : 1 ≤ i) (hi : i ≤ r) : IH5 Rel i i := by
+  intro x y c hx hy hne hcx hcy
+  refine ⟨fun h => absurd h (lt_irrefl i), fun _ hle => ?_⟩
+  obtain ⟨hxp, hxc, -⟩ := rel_root hS h1 hi hx
+  obtain ⟨hyp, hyc, -⟩ := rel_root hS h1 hi hy
+  have hxy : x ≠ y := fun e => hne (by rw [e])
+  have hlt : c.length < x.toWord.length + y.toWord.length -
+      Nat.gcd x.toWord.length y.toWord.length := by
+    by_contra h
+    exact hxy (fine_wilf_prim hxc hyc hxp hyp hcx hcy (by omega))
+  have hg : 0 < Nat.gcd x.toWord.length y.toWord.length :=
+    Nat.gcd_pos_of_pos_left _ (cycRed_ne_one_len hxp.1)
+  refine lt_min ?_ (by omega)
+  by_contra h16
+  push_neg at h16
+  -- c starts with x^τ, and |y| > τ|x|, so y starts with x^τ
+  set w := (x ^ tau).toWord
+  have hwlen : w.length = tau * x.toWord.length := length_pow_of_cycRed hxc tau
+  have hwx : w <+: (x ^ nE).toWord := by
+    rw [cycRed_pow_toWord hxc, show w = (List.replicate tau x.toWord).flatten from
+      cycRed_pow_toWord hxc tau]
+    obtain ⟨e, he⟩ : ∃ e, nE = tau + e := ⟨nE - tau, by unfold nE tau; omega⟩
+    rw [he, List.replicate_add, List.flatten_append]
+    exact List.prefix_append _ _
+  have hwc : w <+: c := List.prefix_of_prefix_length_le hwx hcx (by simp only [tau] at hwlen h16; omega)
+  have hyw : y.toWord <+: (y ^ nE).toWord := by
+    rw [cycRed_pow_toWord hyc]
+    obtain ⟨e, he⟩ : ∃ e, nE = 1 + e := ⟨nE - 1, by unfold nE; omega⟩
+    rw [he, List.replicate_add, List.flatten_append]
+    simpa using List.prefix_append y.toWord _
+  have hwy : w <+: y.toWord :=
+    List.prefix_of_prefix_length_le (hwc.trans hcy) hyw (by simp only [tau] at hwlen h16; omega)
+  apply cor46 hS h1 hi hx hy
+  exact ⟨hwy.length_le, hwy.isInfix.trans (List.infix_append_left)⟩
+
+end Stage
+
 end ART
 
-#print axioms ART.fine_wilf_prim
-#print axioms ART.root_unique
+#print axioms ART.rel_not_lower
+#print axioms ART.cor46
+#print axioms ART.ih5_same
