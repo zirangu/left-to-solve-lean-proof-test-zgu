@@ -290,3 +290,7 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
   ("E1 is τ-free modulo rank r - 1") need modulo rank i. Updated ScratchIH/Base/Limit/Step/All + gen_l2 (+ regenerated
   filing draft); canTri_congr now uses relU_congr h 1 i. ALL re-verified (std axioms). Cor 3.5 (stage) proved.
   NEXT: Cor 3.7 (powers at the ends of canonical words), Cor 3.8–3.10, then §4.4 turns (Def 4.14–4.21, Lemma 4.24/4.25).
+- Cor 3.7 first claim PROVED (cor37_inst, cor37; std axioms): L a^N (N ≥ 2τ) prefix of a word in Can_i, a primitive
+  cycred, a^n ∉ RelU 0 i ⇒ can_i(L a^N) = L a^(N-τ) X with X ≡ a^τ, X uniform in L, N (IH12 + rank-i triangle
+  freeness + IH11 + IH8/IH6). NEXT: Cor 3.7 second/third claims (by inverses: can_i(a^N R) = Y a^(N-τ) R; and the
+  middle form), then Cor 3.8, 3.9, 3.10, then §4.4.

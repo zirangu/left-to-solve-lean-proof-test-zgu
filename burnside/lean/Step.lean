@@ -2003,8 +2003,111 @@ lemma cor35_both (hS : Stage can Rel r) {i : ℕ} (hi : i < r) (A B : F) :
     can i (can i A * can i B) = can i (A * B) := by
   rw [cor35_left hS hi, cor35_right hS hi]
 
+/-- Corollary 3.7, one instance: the canonical form of a prefix L a^N (N ≥ 2τ) of a canonical word
+replaces the last τ periods by a word X ≡ a^τ. -/
+lemma cor37_inst (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (hac : CycRed a) (han : a ^ nE ∉ RelU Rel 0 i) {L M : List (Fin 2 × Bool)} {N : ℕ}
+    (hN : 2 * tau ≤ N) (hC : ∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) :
+    ∃ X : F, X * (a ^ tau)⁻¹ ∈ Clo Rel i ∧
+      (can i (FreeGroup.mk (L ++ (a ^ N).toWord))).toWord = L ++ (a ^ (N - tau)).toWord ++ X.toWord := by
+  obtain ⟨C, hCcan, hCw⟩ := hC
+  have hW : (a ^ N).toWord = (a ^ (N - tau)).toWord ++ (a ^ tau).toWord := by
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add, Nat.sub_add_cancel (by unfold tau at *; omega)]
+  have h12 := (hS.2.2 i hi).2.2.2.2.2.1
+  obtain ⟨P', D1, D3, htri, hsplit, hcanP⟩ :=
+    h12 C hCcan (L ++ (a ^ N).toWord) ⟨M, by rw [hCw]⟩
+  -- D1 cannot contain a full a^τ, so it lies inside the last τ periods
+  have hsufW : (a ^ tau).toWord <:+ L ++ (a ^ N).toWord := by
+    rw [hW]; exact ⟨L ++ (a ^ (N - tau)).toWord, by simp [List.append_assoc]⟩
+  have hsufD : D1.toWord <:+ L ++ (a ^ N).toWord := ⟨P'.toWord, hsplit.symm⟩
+  have hD1short : D1.toWord.length ≤ (a ^ tau).toWord.length := by
+    by_contra hlong
+    push_neg at hlong
+    have hin : (a ^ tau).toWord <:+ D1.toWord := List.suffix_of_suffix_length_le hsufW hsufD hlong.le
+    apply htri.1 a hap (fun hm => han (relU_mono (by omega) le_rfl hm))
+    exact hin.isInfix
+  obtain ⟨u, hu⟩ : D1.toWord <:+ (a ^ tau).toWord :=
+    List.suffix_of_suffix_length_le hsufD hsufW hD1short
+  have hP' : P'.toWord = L ++ (a ^ (N - tau)).toWord ++ u := by
+    have e : P'.toWord ++ D1.toWord = (L ++ (a ^ (N - tau)).toWord ++ u) ++ D1.toWord := by
+      rw [← hsplit, hW, ← hu]; simp [List.append_assoc]
+    exact List.append_cancel_right e
+  have hred : FreeGroup.IsReduced (u ++ D3.toWord) :=
+    (@FreeGroup.isReduced_toWord _ _ (can i (FreeGroup.mk (L ++ (a ^ N).toWord)))).infix
+      ⟨L ++ (a ^ (N - tau)).toWord, [], by rw [hcanP, hP']; simp [List.append_assoc]⟩
+  refine ⟨FreeGroup.mk (u ++ D3.toWord), ?_, ?_⟩
+  · have hN' : (Clo Rel i).Normal := Subgroup.normalClosure_normal
+    have hD : D3 * D1⁻¹ ∈ Clo Rel i := by
+      have h := htri.2.2.2
+      rw [mul_one] at h
+      have := Subgroup.inv_mem _ h
+      simpa using this
+    have hX : FreeGroup.mk (u ++ D3.toWord) = FreeGroup.mk u * D3 := by
+      rw [← FreeGroup.mul_mk, FreeGroup.mk_toWord]
+    have hA : a ^ tau = FreeGroup.mk u * D1 := by
+      rw [show D1 = FreeGroup.mk D1.toWord from FreeGroup.mk_toWord.symm, FreeGroup.mul_mk, hu,
+        FreeGroup.mk_toWord]
+    rw [hX, hA]
+    have e : FreeGroup.mk u * D3 * (FreeGroup.mk u * D1)⁻¹ =
+        FreeGroup.mk u * (D3 * D1⁻¹) * (FreeGroup.mk u)⁻¹ := by group
+    rw [e]
+    exact hN'.conj_mem _ hD _
+  · rw [hcanP, hP', FreeGroup.toWord_mk, hred.reduce_eq]
+    simp [List.append_assoc]
+
+/-- Corollary 3.7 (first claim, with uniformity): the word X depends only on a and i. -/
+lemma cor37 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (hac : CycRed a) (han : a ^ nE ∉ RelU Rel 0 i) {L0 M0 : List (Fin 2 × Bool)} {N0 : ℕ}
+    (hN0 : 2 * tau ≤ N0) (hC0 : ∃ C ∈ Can can i, C.toWord = L0 ++ (a ^ N0).toWord ++ M0) :
+    ∃ X : F, X * (a ^ tau)⁻¹ ∈ Clo Rel i ∧
+      ∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 2 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+        (can i (FreeGroup.mk (L ++ (a ^ N).toWord))).toWord =
+          L ++ (a ^ (N - tau)).toWord ++ X.toWord := by
+  obtain ⟨X, hXeq, hX0⟩ := cor37_inst hS hi hap hac han hN0 hC0
+  refine ⟨X, hXeq, fun L M N hN hC => ?_⟩
+  obtain ⟨C, hCcan, hCw⟩ := hC
+  have hsplitN : ∀ K, tau ≤ K → (a ^ K).toWord = (a ^ tau).toWord ++ (a ^ (K - tau)).toWord := by
+    intro K hK
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add, Nat.add_sub_cancel' hK]
+  -- the canonical word of the first instance: (L0 a^(N0 - 2τ)) a^τ X
+  have hC0' : ∃ C ∈ Can can i,
+      C.toWord = L0 ++ (a ^ (N0 - tau - tau)).toWord ++ (a ^ tau).toWord ++ X.toWord := by
+    refine ⟨can i (FreeGroup.mk (L0 ++ (a ^ N0).toWord)), ⟨_, rfl⟩, ?_⟩
+    rw [hX0]
+    have e : (a ^ (N0 - tau)).toWord = (a ^ (N0 - tau - tau)).toWord ++ (a ^ tau).toWord := by
+      rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+        ← List.replicate_add, Nat.sub_add_cancel (by unfold tau at *; omega)]
+    rw [e]; simp [List.append_assoc]
+  have h11 := (hS.2.2 i hi).2.2.2.2.1
+  obtain ⟨D, hDcan, hDw⟩ := h11 a L ((a ^ (N - tau)).toWord ++ M)
+    (L0 ++ (a ^ (N0 - tau - tau)).toWord) X.toWord hap han
+    ⟨C, hCcan, by rw [hCw, hsplitN N (by unfold tau at *; omega)]; simp [List.append_assoc]⟩
+    (by obtain ⟨C', hC', hC'w⟩ := hC0'; exact ⟨C', hC', by rw [hC'w]⟩)
+    (N - tau) (by unfold tau at *; omega)
+  have h68 := (hS.2.2 i hi).2.2.1
+  -- D ≡ L a^N, so both have canonical form D
+  have hDeq : D * (FreeGroup.mk (L ++ (a ^ N).toWord))⁻¹ ∈ Clo Rel i := by
+    have hN' : (Clo Rel i).Normal := Subgroup.normalClosure_normal
+    have hDm : D = FreeGroup.mk L * a ^ (N - tau) * X := by
+      rw [← FreeGroup.mk_toWord (x := D), hDw, ← FreeGroup.mul_mk, ← FreeGroup.mul_mk,
+        FreeGroup.mk_toWord, FreeGroup.mk_toWord]
+    have hLm : FreeGroup.mk (L ++ (a ^ N).toWord) = FreeGroup.mk L * a ^ (N - tau) * a ^ tau := by
+      rw [← FreeGroup.mul_mk, FreeGroup.mk_toWord, mul_assoc, ← pow_add,
+        Nat.sub_add_cancel (by unfold tau at *; omega)]
+    rw [hDm, hLm]
+    have e : FreeGroup.mk L * a ^ (N - tau) * X * (FreeGroup.mk L * a ^ (N - tau) * a ^ tau)⁻¹ =
+        (FreeGroup.mk L * a ^ (N - tau)) * (X * (a ^ tau)⁻¹) * (FreeGroup.mk L * a ^ (N - tau))⁻¹ := by
+      group
+    rw [e]
+    exact hN'.conj_mem _ hXeq _
+  have hcan := (h68.2.2.1 _ _).mp hDeq
+  rw [← hcan, h68.1 D hDcan, hDw]
+
 end Stage
 
 end ART
 
-#print axioms ART.cor35_both
+#print axioms ART.cor37
