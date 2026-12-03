@@ -2633,8 +2633,47 @@ lemma lemma424_full (hS : Stage can Rel r) {i : ℕ} (hi : i + 1 ≤ r) {a : F}
     exact List.append_cancel_left hsplit
   · rw [hcan, hLt]
 
+/-- Lemma 4.25(ii), first claim (Type 1): if L a^k a1 R ∈ Can_i with a^n ∈ Rel_{i+1} and k ≥ n + τ,
+then the turn of u = a^k a1 gives the canonical word L a^(k-n) a1 R, i.e.
+can_i(L · a^(-n) · a^k a1 R) = L a^(k-n) a1 R. -/
+lemma lemma425_type1 (hS : Stage can Rel r) {i : ℕ} (hi : i + 1 ≤ r) {a : F}
+    (ha : a ^ nE ∈ Rel (i + 1)) {L a1 R : List (Fin 2 × Bool)} {k : ℕ} (hk : nE + tau ≤ k)
+    (hA : ∃ C ∈ Can can i, C.toWord = L ++ (a ^ k).toWord ++ a1 ++ R) :
+    (can i (FreeGroup.mk L * (a ^ nE)⁻¹ * FreeGroup.mk ((a ^ k).toWord ++ a1 ++ R))).toWord =
+      L ++ (a ^ (k - nE)).toWord ++ a1 ++ R := by
+  have hi' : i < r := by omega
+  obtain ⟨hap, hac, -⟩ := rel_root hS (by omega) hi ha
+  have han : a ^ nE ∉ RelU Rel 0 i := by
+    have := rel_not_lower hS (by omega) hi ha; simpa using this
+  have hsplit : ∀ P Q : ℕ, (a ^ (P + Q)).toWord = (a ^ P).toWord ++ (a ^ Q).toWord := by
+    intro P Q
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add]
+  obtain ⟨C, hCcan, hCw⟩ := hA
+  have h11 := (hS.2.2 i hi').2.2.2.2.1
+  obtain ⟨D, hDcan, hDw⟩ := h11 a L ((a ^ (k - tau)).toWord ++ a1 ++ R)
+    (L ++ (a ^ (k - tau)).toWord) (a1 ++ R) hap han
+    ⟨C, hCcan, by
+      rw [hCw, show k = tau + (k - tau) by unfold nE tau at *; omega, hsplit,
+        show tau + (k - tau) - tau = k - tau by omega]
+      simp [List.append_assoc]⟩
+    ⟨C, hCcan, by
+      rw [hCw, show k = (k - tau) + tau by unfold nE tau at *; omega, hsplit,
+        show k - tau + tau - tau = k - tau by omega]
+      simp [List.append_assoc]⟩
+    (k - nE) (by omega)
+  have h6 := (hS.2.2 i hi').2.2.1.1
+  have hprod : FreeGroup.mk L * (a ^ nE)⁻¹ * FreeGroup.mk ((a ^ k).toWord ++ a1 ++ R) = D := by
+    rw [← FreeGroup.mk_toWord (x := D), hDw]
+    simp only [← FreeGroup.mul_mk, FreeGroup.mk_toWord]
+    obtain ⟨d, hd⟩ : ∃ d, k = nE + d := ⟨k - nE, by omega⟩
+    rw [hd, pow_add, show nE + d - nE = d by omega]
+    group
+  rw [hprod, h6 D hDcan, hDw]
+  simp [List.append_assoc]
+
 end Stage
 
 end ART
 
-#print axioms ART.lemma424_full
+#print axioms ART.lemma425_type1
