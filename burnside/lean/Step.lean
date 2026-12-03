@@ -2672,8 +2672,42 @@ lemma lemma425_type1 (hS : Stage can Rel r) {i : ℕ} (hi : i + 1 ≤ r) {a : F}
   rw [hprod, h6 D hDcan, hDw]
   simp [List.append_assoc]
 
+/-- Corollary 3.7, all three claims with uniform X, Y ≡ a^τ:
+can_i(L a^N) = L a^(N-τ) X, can_i(a^N R) = Y a^(N-τ) R (N ≥ 2τ), and for a factor a^N (N ≥ 3τ)
+of a canonical word, can_i(a^N) = Y a^(N-2τ) X. -/
+lemma cor37_all (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (hac : CycRed a) (han : a ^ nE ∉ RelU Rel 0 i) {L0 M0 : List (Fin 2 × Bool)} {N0 : ℕ}
+    (hN0 : 2 * tau ≤ N0) (hC0 : ∃ C ∈ Can can i, C.toWord = L0 ++ (a ^ N0).toWord ++ M0) :
+    ∃ X Y : F, X * (a ^ tau)⁻¹ ∈ Clo Rel i ∧ Y * (a ^ tau)⁻¹ ∈ Clo Rel i ∧
+      (∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 2 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+        (can i (FreeGroup.mk (L ++ (a ^ N).toWord))).toWord =
+          L ++ (a ^ (N - tau)).toWord ++ X.toWord) ∧
+      (∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 2 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+        (can i (FreeGroup.mk ((a ^ N).toWord ++ M))).toWord =
+          Y.toWord ++ (a ^ (N - tau)).toWord ++ M) ∧
+      (∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 3 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+        (can i (a ^ N)).toWord = Y.toWord ++ (a ^ (N - 2 * tau)).toWord ++ X.toWord) := by
+  obtain ⟨X, hXeq, hX⟩ := cor37 hS hi hap hac han hN0 hC0
+  obtain ⟨Y, hYeq, hY⟩ := cor37_right hS hi hap hac han hN0 hC0
+  refine ⟨X, Y, hXeq, hYeq, hX, hY, fun L M N hN hC => ?_⟩
+  have hY' := hY L M N (by omega) hC
+  have hX' := hX Y.toWord M (N - tau) (by omega) ⟨_, ⟨_, rfl⟩, hY'⟩
+  have h68 := (hS.2.2 i hi).2.2.1
+  have hmem : a ^ N * (FreeGroup.mk (Y.toWord ++ (a ^ (N - tau)).toWord))⁻¹ ∈ Clo Rel i := by
+    rw [← FreeGroup.mul_mk, FreeGroup.mk_toWord, FreeGroup.mk_toWord]
+    have hpow : a ^ N = a ^ tau * a ^ (N - tau) := by
+      rw [← pow_add, Nat.add_sub_cancel' (by omega)]
+    rw [hpow]
+    have e : a ^ tau * a ^ (N - tau) * (Y * a ^ (N - tau))⁻¹ = (Y * (a ^ tau)⁻¹)⁻¹ := by group
+    rw [e]
+    exact Subgroup.inv_mem _ hYeq
+  rw [(h68.2.2.1 _ _).mp hmem, hX', show N - tau - tau = N - 2 * tau by omega]
+
 end Stage
 
 end ART
 
-#print axioms ART.lemma425_type1
+#print axioms ART.cor37_all
