@@ -2106,8 +2106,65 @@ lemma cor37 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimi
   have hcan := (h68.2.2.1 _ _).mp hDeq
   rw [← hcan, h68.1 D hDcan, hDw]
 
+lemma relU_inv_not (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F}
+    (han : a ^ nE ∉ RelU Rel 0 i) : (a⁻¹) ^ nE ∉ RelU Rel 0 i := by
+  intro hmem
+  apply han
+  simp only [RelU, Set.mem_iUnion, Finset.mem_Icc, exists_prop] at hmem ⊢
+  obtain ⟨j, hj, hjm⟩ := hmem
+  refine ⟨j, hj, ?_⟩
+  have h3 := (hS.2.2 j (by omega)).2.1.1
+  have := h3 _ hjm
+  rwa [inv_pow, inv_inv] at this
+
+lemma can_inv_mem (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {C : F} (hC : C ∈ Can can i) :
+    C⁻¹ ∈ Can can i := by
+  obtain ⟨C0, rfl⟩ := hC
+  exact ⟨C0⁻¹, (hS.2.2 i hi).2.2.1.2.1 C0⟩
+
+/-- Corollary 3.7 (second claim, with uniformity): for suffixes a^N R (N ≥ 2τ) of canonical
+words, can_i(a^N R) = Y a^(N-τ) R with Y ≡ a^τ depending only on a and i. -/
+lemma cor37_right (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (hac : CycRed a) (han : a ^ nE ∉ RelU Rel 0 i) {L0 M0 : List (Fin 2 × Bool)} {N0 : ℕ}
+    (hN0 : 2 * tau ≤ N0) (hC0 : ∃ C ∈ Can can i, C.toWord = L0 ++ (a ^ N0).toWord ++ M0) :
+    ∃ Y : F, Y * (a ^ tau)⁻¹ ∈ Clo Rel i ∧
+      ∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 2 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+        (can i (FreeGroup.mk ((a ^ N).toWord ++ M))).toWord =
+          Y.toWord ++ (a ^ (N - tau)).toWord ++ M := by
+  -- inverted instances of the left version for a⁻¹
+  have hinst : ∀ (L M : List (Fin 2 × Bool)) (N : ℕ),
+      (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+      ∃ C ∈ Can can i, C.toWord = FreeGroup.invRev M ++ ((a⁻¹) ^ N).toWord ++ FreeGroup.invRev L := by
+    rintro L M N ⟨C, hC, hCw⟩
+    refine ⟨C⁻¹, can_inv_mem hS hi hC, ?_⟩
+    rw [FreeGroup.toWord_inv, hCw, pow_inv_toWord]
+    simp [FreeGroup.invRev_append, List.append_assoc]
+  obtain ⟨X, hXeq, hX⟩ := cor37 hS hi (prim_inv hap) (cycRed_inv hac) (relU_inv_not hS hi han)
+    hN0 (hinst L0 M0 N0 hC0)
+  have hN' : (Clo Rel i).Normal := Subgroup.normalClosure_normal
+  refine ⟨X⁻¹, ?_, fun L M N hN hC => ?_⟩
+  · -- X ≡ a^{-τ} gives X⁻¹ ≡ a^τ
+    have h1 : X * a ^ tau ∈ Clo Rel i := by
+      have := hXeq
+      rwa [inv_pow, inv_inv] at this
+    have h2 : a ^ tau * X ∈ Clo Rel i := by
+      have := hN'.conj_mem _ h1 (a ^ tau)
+      simpa [mul_assoc] using this
+    have := Subgroup.inv_mem _ h2
+    simpa [mul_inv_rev] using this
+  · have h7 := (hS.2.2 i hi).2.2.1.2.1
+    have hXi := hX (FreeGroup.invRev M) (FreeGroup.invRev L) N hN (hinst L M N hC)
+    have hmk : FreeGroup.mk ((a ^ N).toWord ++ M) =
+        (FreeGroup.mk (FreeGroup.invRev M ++ ((a⁻¹) ^ N).toWord))⁻¹ := by
+      rw [FreeGroup.inv_mk, FreeGroup.invRev_append, FreeGroup.invRev_invRev, pow_inv_toWord,
+        FreeGroup.invRev_invRev]
+    rw [hmk, h7, FreeGroup.toWord_inv, hXi]
+    rw [FreeGroup.toWord_inv, pow_inv_toWord]
+    simp [FreeGroup.invRev_append, FreeGroup.invRev_invRev, List.append_assoc]
+
 end Stage
 
 end ART
 
-#print axioms ART.cor37
+#print axioms ART.cor37_right
