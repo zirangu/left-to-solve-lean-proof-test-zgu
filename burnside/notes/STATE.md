@@ -294,4 +294,5 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
   cycred, a^n ∉ RelU 0 i ⇒ can_i(L a^N) = L a^(N-τ) X with X ≡ a^τ, X uniform in L, N (IH12 + rank-i triangle
   freeness + IH11 + IH8/IH6). NEXT: Cor 3.7 second/third claims (by inverses: can_i(a^N R) = Y a^(N-τ) R; and the
   middle form), then Cor 3.8, 3.9, 3.10, then §4.4.
+- 00:18 Cor 3.7 second claim PROVED (relU_inv_not, can_inv_mem, cor37_right; via inverses + IH7/IH3). NEXT: Cor 3.8-3.10, then 4.4.
 - 01:14 Cor 3.8 PROVED (cor38: inserting M ≡ a^α, α∈ℤ, into a power; via IH11 + IH6/IH8). NEXT: Cor 3.9, 3.10, then 4.4.
