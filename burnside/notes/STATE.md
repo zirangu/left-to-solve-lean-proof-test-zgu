@@ -297,3 +297,4 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
 - 00:18 Cor 3.7 second claim PROVED (relU_inv_not, can_inv_mem, cor37_right; via inverses + IH7/IH3). NEXT: Cor 3.8-3.10, then 4.4.
 - 01:14 Cor 3.8 PROVED (cor38: inserting M ≡ a^α, α∈ℤ, into a power; via IH11 + IH6/IH8). NEXT: Cor 3.9, 3.10, then 4.4.
 - 01:57 Cor 3.9 PROVED in proof-generality (cor39: can(A·B1)=P a^τ R, B2=Q a^τ R1 ⇒ can(A·B2)=P a^τ R1; triangle data unused) and Cor 3.10 PROVED (cor310, via IH12p + rank-i triangle freeness + IH11). Section 3 toolkit complete. NEXT: §4.4 turns (Def 4.14-4.21), Lemma 4.24/4.25.
+- 02:33 §4.4 started: FracPow def; pow_take_eq; Remark 4.13 PROVED (rem413: common prefix of powers of two rank-j relators with ≥ (τ+1)·min root length ⇒ same relator; rem413_unique). NEXT: occurrences/maximal occurrences (Def 4.14, Rem 4.17), Cor 4.18/4.19, complements & turns (Def 4.21), Lemma 4.24/4.25.

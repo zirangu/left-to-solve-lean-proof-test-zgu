@@ -2306,9 +2306,70 @@ lemma cor310 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a b : F} (hap : IsPr
     rw [← hcan, h68.1 D hDcan, hDw]
     simp [List.append_assoc]
 
+/-- Section 4.4: fractional powers of rank j (prefixes of R^N, R ∈ Rel_j, given by a root x). -/
+def FracPow (Rel : ℕ → Set F) (j : ℕ) (u : List (Fin 2 × Bool)) : Prop :=
+  ∃ (x : F) (N : ℕ), x ^ nE ∈ Rel j ∧ u <+: (x ^ N).toWord
+
+lemma take_eq_of_prefix {l1 l2 : List (Fin 2 × Bool)} (h : l1 <+: l2) {n : ℕ}
+    (hn : n ≤ l1.length) : l1.take n = l2.take n := by
+  obtain ⟨t, rfl⟩ := h
+  rw [List.take_append_of_le_length hn]
+
+lemma pow_take_eq {a : F} (hac : CycRed a) {K L n : ℕ} (hK : n ≤ K * a.toWord.length)
+    (hL : n ≤ L * a.toWord.length) : (a ^ K).toWord.take n = (a ^ L).toWord.take n := by
+  have hpre : ∀ P Q : ℕ, P ≤ Q → (a ^ P).toWord <+: (a ^ Q).toWord := by
+    intro P Q hPQ
+    refine ⟨(a ^ (Q - P)).toWord, ?_⟩
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add, Nat.add_sub_cancel' hPQ]
+  rcases le_total K L with h | h
+  · exact take_eq_of_prefix (hpre K L h) (by rw [length_pow_of_cycRed hac]; exact hK)
+  · exact (take_eq_of_prefix (hpre L K h) (by rw [length_pow_of_cycRed hac]; exact hL)).symm
+
+/-- Remark 4.13: a word that is a prefix of a power of two rank-j relators and has at least τ+1
+periods of the shorter root determines the relator: x^n = y^n. -/
+lemma rem413 (hS : Stage can Rel r) {j : ℕ} (h1 : 1 ≤ j) (hj : j ≤ r) {x y : F}
+    (hx : x ^ nE ∈ Rel j) (hy : y ^ nE ∈ Rel j) {u : List (Fin 2 × Bool)} {K L : ℕ}
+    (hux : u <+: (x ^ K).toWord) (huy : u <+: (y ^ L).toWord)
+    (hlen : (tau + 1) * min x.toWord.length y.toWord.length ≤ u.length) : x ^ nE = y ^ nE := by
+  obtain ⟨-, hxc, -⟩ := rel_root hS h1 hj hx
+  obtain ⟨-, hyc, -⟩ := rel_root hS h1 hj hy
+  set m := (tau + 1) * min x.toWord.length y.toWord.length with hm
+  have hmn : ∀ z : F, CycRed z → min x.toWord.length y.toWord.length ≤ z.toWord.length →
+      ∀ M, u <+: (z ^ M).toWord → u.take m <+: (z ^ nE).toWord := by
+    intro z hzc hz M hu
+    have hlu := hu.length_le
+    rw [length_pow_of_cycRed hzc] at hlu
+    have hmz : m ≤ nE * z.toWord.length := by
+      rw [hm]; have := Nat.mul_le_mul_left (tau + 1) hz
+      have h16 : (tau + 1) * z.toWord.length ≤ nE * z.toWord.length :=
+        Nat.mul_le_mul_right _ (by unfold nE tau; omega)
+      omega
+    have e := pow_take_eq (K := M) (L := nE) hzc (by omega) hmz
+    rw [take_eq_of_prefix hu hlen, e]
+    exact List.take_prefix _ _
+  have hcx := hmn x hxc (min_le_left _ _) K hux
+  have hcy := hmn y hyc (min_le_right _ _) L huy
+  have hcl : (u.take m).length = m := by rw [List.length_take]; omega
+  by_contra hne
+  rcases le_total x.toWord.length y.toWord.length with h | h
+  · have := ((ih5_same hS h1 hj) x y _ hx hy hne hcx hcy).2 rfl h
+    rw [hcl, hm, min_eq_left h] at this
+    omega
+  · have := ((ih5_same hS h1 hj) y x _ hy hx (Ne.symm hne) hcy hcx).2 rfl h
+    rw [hcl, hm, min_eq_right h] at this
+    omega
+
+/-- Remark 4.13 for a single long fractional power: if u has ≥ τ+1 periods of x, any rank-j relator
+y^n whose power has prefix u equals x^n. -/
+lemma rem413_unique (hS : Stage can Rel r) {j : ℕ} (h1 : 1 ≤ j) (hj : j ≤ r) {x y : F}
+    (hx : x ^ nE ∈ Rel j) (hy : y ^ nE ∈ Rel j) {u : List (Fin 2 × Bool)} {K L : ℕ}
+    (hux : u <+: (x ^ K).toWord) (huy : u <+: (y ^ L).toWord)
+    (hlen : (tau + 1) * x.toWord.length ≤ u.length) : x ^ nE = y ^ nE :=
+  rem413 hS h1 hj hx hy hux huy (le_trans (Nat.mul_le_mul_left _ (min_le_left _ _)) hlen)
+
 end Stage
 
 end ART
 
-#print axioms ART.cor39
-#print axioms ART.cor310
+#print axioms ART.rem413_unique
