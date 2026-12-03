@@ -2208,8 +2208,107 @@ lemma cor38 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimi
   have hcan := (h68.2.2.1 _ _).mp hDeq
   rw [← hcan, h68.1 D hDcan, hDw]
 
+/-- Corollary 3.9 (in the generality its proof gives): if can_i(A·B1) = P a^τ R where
+B1 = Q a^τ R, and B2 = Q a^τ R1 is canonical, then can_i(A·B2) = P a^τ R1. (The paper's
+instance has P = A'D3M, Q = X⁻¹D2M for a canonical triangle (D1, D2, D3).) -/
+lemma cor39 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (han : a ^ nE ∉ RelU Rel 0 i) {A B1 B2 : F} {P Q R R1 : List (Fin 2 × Bool)}
+    (hB1w : B1.toWord = Q ++ (a ^ tau).toWord ++ R) (hB2 : B2 ∈ Can can i)
+    (hB2w : B2.toWord = Q ++ (a ^ tau).toWord ++ R1)
+    (hAB1 : (can i (A * B1)).toWord = P ++ (a ^ tau).toWord ++ R) :
+    (can i (A * B2)).toWord = P ++ (a ^ tau).toWord ++ R1 := by
+  have h11 := (hS.2.2 i hi).2.2.2.2.1
+  obtain ⟨D, hDcan, hDw⟩ := h11 a P R Q R1 hap han ⟨can i (A * B1), ⟨_, rfl⟩, hAB1⟩
+    ⟨B2, hB2, hB2w⟩ tau le_rfl
+  have h68 := (hS.2.2 i hi).2.2.1
+  have hmk : ∀ (X : F) (l1 l2 : List (Fin 2 × Bool)), X.toWord = l1 ++ (a ^ tau).toWord ++ l2 →
+      X = FreeGroup.mk l1 * a ^ tau * FreeGroup.mk l2 := by
+    intro X l1 l2 h
+    rw [← FreeGroup.mk_toWord (x := X), h, ← FreeGroup.mul_mk, ← FreeGroup.mul_mk,
+      FreeGroup.mk_toWord]
+  have hc : (A * B1) * (can i (A * B1))⁻¹ ∈ Clo Rel i :=
+    (h68.2.2.1 _ _).mpr (h68.1 _ ⟨_, rfl⟩).symm
+  have hc' : can i (A * B1) * (A * B1)⁻¹ ∈ Clo Rel i := by
+    have := Subgroup.inv_mem _ hc
+    simpa [mul_inv_rev] using this
+  have key : D * (A * B2)⁻¹ = can i (A * B1) * (A * B1)⁻¹ := by
+    rw [hmk D _ _ hDw, hmk B2 _ _ hB2w, hmk _ _ _ hAB1, hmk B1 _ _ hB1w]
+    group
+  have hcan := (h68.2.2.1 D (A * B2)).mp (by rw [key]; exact hc')
+  rw [← hcan, h68.1 D hDcan, hDw]
+
+/-- Corollary 3.10: if L a^τ M b^τ W R and L1 a^τ M b^τ W R1 are canonical, then
+can_i(L1 a^τ M b^τ W) is can_i(L a^τ M b^τ W) with L replaced by L1. -/
+lemma cor310 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a b : F} (hap : IsPrimitive a)
+    (han : a ^ nE ∉ RelU Rel 0 i) (hbp : IsPrimitive b) (hbn : b ^ nE ∉ RelU Rel 0 i)
+    {L L1 M W R R1 : List (Fin 2 × Bool)}
+    (hA : ∃ C ∈ Can can i, C.toWord = L ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W ++ R)
+    (hA1 : ∃ C ∈ Can can i,
+      C.toWord = L1 ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W ++ R1) :
+    ∃ Z : List (Fin 2 × Bool),
+      (can i (FreeGroup.mk (L ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W))).toWord = L ++ Z ∧
+      (can i (FreeGroup.mk (L1 ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W))).toWord =
+        L1 ++ Z := by
+  obtain ⟨C, hCcan, hCw⟩ := hA
+  have h12 := (hS.2.2 i hi).2.2.2.2.2.1
+  obtain ⟨P', D1, D3, htri, hsplit, hcanP⟩ :=
+    h12 C hCcan (L ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W) ⟨R, by rw [hCw]⟩
+  have hsufW : (b ^ tau).toWord ++ W <:+ L ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W :=
+    ⟨L ++ (a ^ tau).toWord ++ M, by simp [List.append_assoc]⟩
+  have hsufD : D1.toWord <:+ L ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W :=
+    ⟨P'.toWord, hsplit.symm⟩
+  have hD1short : D1.toWord.length ≤ ((b ^ tau).toWord ++ W).length := by
+    by_contra hlong
+    push_neg at hlong
+    have hin : (b ^ tau).toWord ++ W <:+ D1.toWord :=
+      List.suffix_of_suffix_length_le hsufW hsufD hlong.le
+    apply htri.1 b hbp (fun hm => hbn (relU_mono (by omega) le_rfl hm))
+    exact (List.prefix_append _ _).isInfix.trans hin.isInfix
+  obtain ⟨u, hu⟩ : D1.toWord <:+ (b ^ tau).toWord ++ W :=
+    List.suffix_of_suffix_length_le hsufD hsufW hD1short
+  have hP' : P'.toWord = L ++ (a ^ tau).toWord ++ M ++ u := by
+    have e : P'.toWord ++ D1.toWord = (L ++ (a ^ tau).toWord ++ M ++ u) ++ D1.toWord := by
+      rw [← hsplit, List.append_assoc (L ++ (a ^ tau).toWord ++ M) u, hu]
+      simp [List.append_assoc]
+    exact List.append_cancel_right e
+  refine ⟨(a ^ tau).toWord ++ M ++ u ++ D3.toWord, ?_, ?_⟩
+  · rw [hcanP, hP']; simp [List.append_assoc]
+  · obtain ⟨C1, hC1can, hC1w⟩ := hA1
+    have h11 := (hS.2.2 i hi).2.2.2.2.1
+    obtain ⟨D, hDcan, hDw⟩ := h11 a L1 (M ++ (b ^ tau).toWord ++ W ++ R1) L (M ++ u ++ D3.toWord)
+      hap han ⟨C1, hC1can, by rw [hC1w]; simp [List.append_assoc]⟩
+      ⟨_, ⟨_, rfl⟩, by rw [hcanP, hP']; simp [List.append_assoc]⟩ tau le_rfl
+    have h68 := (hS.2.2 i hi).2.2.1
+    have hN' : (Clo Rel i).Normal := Subgroup.normalClosure_normal
+    have hD : D3 * D1⁻¹ ∈ Clo Rel i := by
+      have h := htri.2.2.2
+      rw [mul_one] at h
+      have := Subgroup.inv_mem _ h
+      simpa using this
+    have hDm : D = FreeGroup.mk L1 * a ^ tau * FreeGroup.mk M * FreeGroup.mk u * D3 := by
+      rw [← FreeGroup.mk_toWord (x := D), hDw]
+      simp only [← FreeGroup.mul_mk, FreeGroup.mk_toWord, mul_assoc]
+    have hT : FreeGroup.mk (L1 ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W) =
+        FreeGroup.mk L1 * a ^ tau * FreeGroup.mk M * FreeGroup.mk u * D1 := by
+      rw [show L1 ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W =
+          L1 ++ (a ^ tau).toWord ++ M ++ (u ++ D1.toWord) by rw [hu]; simp [List.append_assoc]]
+      simp only [← FreeGroup.mul_mk, FreeGroup.mk_toWord, mul_assoc]
+    have hmem : D * (FreeGroup.mk (L1 ++ (a ^ tau).toWord ++ M ++ (b ^ tau).toWord ++ W))⁻¹ ∈
+        Clo Rel i := by
+      rw [hDm, hT]
+      have e : FreeGroup.mk L1 * a ^ tau * FreeGroup.mk M * FreeGroup.mk u * D3 *
+          (FreeGroup.mk L1 * a ^ tau * FreeGroup.mk M * FreeGroup.mk u * D1)⁻¹ =
+          (FreeGroup.mk L1 * a ^ tau * FreeGroup.mk M * FreeGroup.mk u) * (D3 * D1⁻¹) *
+            (FreeGroup.mk L1 * a ^ tau * FreeGroup.mk M * FreeGroup.mk u)⁻¹ := by group
+      rw [e]
+      exact hN'.conj_mem _ hD _
+    have hcan := (h68.2.2.1 _ _).mp hmem
+    rw [← hcan, h68.1 D hDcan, hDw]
+    simp [List.append_assoc]
+
 end Stage
 
 end ART
 
-#print axioms ART.cor38
+#print axioms ART.cor39
+#print axioms ART.cor310
