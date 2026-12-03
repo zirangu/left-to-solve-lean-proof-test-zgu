@@ -2504,9 +2504,81 @@ lemma cor37_pair (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : Is
   rw [FreeGroup.toWord_inv, pow_inv_toWord]
   simp [FreeGroup.invRev_append, FreeGroup.invRev_invRev, List.append_assoc]
 
+/-- Lemma 4.24 (integral-period form, a2 = a3 = 1): let a^n ∈ Rel_{i+1}, L a^M a prefix and
+a^(-K) R a suffix of words of Can_i, with M - τ ≥ K ≥ 2τ and a^K maximal (no cancellation between a
+and R). Then there is a canonical triangle (D1, D2, D3) of rank i with
+can_i(L a^M · a^(-K) R) = L~ D3 R', L~ D1 = L a^(M-K), R = D2 R'. -/
+lemma lemma424 (hS : Stage can Rel r) {i : ℕ} (hi : i + 1 ≤ r) {a : F} (ha : a ^ nE ∈ Rel (i + 1))
+    {L R S1 S2 : List (Fin 2 × Bool)} {M K : ℕ} (hK : 2 * tau ≤ K) (hMK : K + tau ≤ M)
+    (hP : ∃ C ∈ Can can i, C.toWord = L ++ (a ^ M).toWord ++ S1)
+    (hQ : ∃ C ∈ Can can i, C.toWord = S2 ++ ((a⁻¹) ^ K).toWord ++ R)
+    (hmax : ∀ l p q rest, a.toWord = l ++ [p] → R = q :: rest → ¬ (p.1 = q.1 ∧ p.2 ≠ q.2)) :
+    ∃ Lt D1 D2 D3 R' : F, CanTri Rel i D1 D2 D3 ∧
+      Lt.toWord ++ D1.toWord = L ++ (a ^ (M - K)).toWord ∧ R = D2.toWord ++ R'.toWord ∧
+      (can i (FreeGroup.mk (L ++ (a ^ M).toWord) * FreeGroup.mk (((a⁻¹) ^ K).toWord ++ R))).toWord =
+        Lt.toWord ++ D3.toWord ++ R'.toWord := by
+  have hi' : i < r := by omega
+  obtain ⟨hap, hac, -⟩ := rel_root hS (by omega) hi ha
+  have han : a ^ nE ∉ RelU Rel 0 i := by
+    have := rel_not_lower hS (by omega) hi ha; simpa using this
+  have hsplit : ∀ P Q : ℕ, (a ^ (P + Q)).toWord = (a ^ P).toWord ++ (a ^ Q).toWord := by
+    intro P Q
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add]
+  obtain ⟨X, -, hleft, hright⟩ := cor37_pair hS hi' hap hac han (by omega) hP
+  have hA := hleft L S1 M (by omega) (by obtain ⟨C, hC, hCw⟩ := hP; exact ⟨C, hC, hCw⟩)
+  have hB := hright S2 R K hK hQ
+  set A := can i (FreeGroup.mk (L ++ (a ^ M).toWord)) with hAdef
+  set B := can i (FreeGroup.mk (((a⁻¹) ^ K).toWord ++ R)) with hBdef
+  have hAw : A.toWord = (L ++ (a ^ (M - K)).toWord) ++ ((a ^ (K - tau)).toWord ++ X.toWord) := by
+    rw [hA, show M - tau = (M - K) + (K - tau) by omega, hsplit]
+    simp [List.append_assoc]
+  set W := FreeGroup.mk ((a ^ (K - tau)).toWord ++ X.toWord) with hWdef
+  have hWw : W.toWord = (a ^ (K - tau)).toWord ++ X.toWord := by
+    rw [hWdef, FreeGroup.toWord_mk, FreeGroup.IsReduced.reduce_eq]
+    exact (@FreeGroup.isReduced_toWord _ _ A).infix ⟨L ++ (a ^ (M - K)).toWord, [], by rw [hAw]; simp⟩
+  have hWinv : (W⁻¹).toWord = (X⁻¹).toWord ++ ((a⁻¹) ^ (K - tau)).toWord := by
+    simp only [FreeGroup.toWord_inv, hWw, FreeGroup.invRev_append, pow_inv_toWord]
+  have hBw : B.toWord = (W⁻¹).toWord ++ R := by rw [hB, hWinv]
+  have hLw : (FreeGroup.mk (L ++ (a ^ (M - K)).toWord)).toWord = L ++ (a ^ (M - K)).toWord := by
+    rw [FreeGroup.toWord_mk, FreeGroup.IsReduced.reduce_eq]
+    exact (@FreeGroup.isReduced_toWord _ _ A).infix ⟨[], (a ^ (K - tau)).toWord ++ X.toWord, by
+      rw [hAw]; simp⟩
+  have hRw : (FreeGroup.mk R).toWord = R := by
+    rw [FreeGroup.toWord_mk, FreeGroup.IsReduced.reduce_eq]
+    exact (@FreeGroup.isReduced_toWord _ _ B).infix ⟨(W⁻¹).toWord, [], by rw [hBw]; simp⟩
+  have hmine : Seam A B (FreeGroup.mk (L ++ (a ^ (M - K)).toWord)) 1 1 (FreeGroup.mk R) W := by
+    refine ⟨by rw [hAw, hLw, hWw]; simp, by rw [hBw, hRw]; simp, ?_⟩
+    intro l rr p q hp hq
+    simp only [FreeGroup.toWord_one, List.append_nil, List.nil_append, hLw, hRw] at hp hq
+    obtain ⟨a', p', hap'⟩ : ∃ a' p', a.toWord = a' ++ [p'] := by
+      rcases List.eq_nil_or_concat a.toWord with h | ⟨a', p', h⟩
+      · exact absurd (FreeGroup.toWord_eq_nil_iff.mp h) hap.1
+      · exact ⟨a', p', by rw [h, List.concat_eq_append]⟩
+    have hlast : L ++ (a ^ (M - K)).toWord = (L ++ (a ^ (M - K - 1)).toWord ++ a') ++ [p'] := by
+      rw [show M - K = (M - K - 1) + 1 by unfold tau at *; omega, hsplit, pow_one, hap',
+        show M - K - 1 + 1 - 1 = M - K - 1 by omega]
+      simp [List.append_assoc]
+    rw [hlast] at hp
+    have hpp := (List.append_inj' hp rfl).2
+    simp only [List.cons.injEq, and_true] at hpp
+    rw [← hpp]
+    exact hmax a' p' q rr hap' hq
+  obtain ⟨A'', D1, D2, D3, B'', X', htri, hseam, hcan, -⟩ :=
+    (hS.2.2 i hi').2.2.2.1 A ⟨_, rfl⟩ B ⟨_, rfl⟩
+  have hXW := seam_X_unique hseam hmine
+  rw [hXW] at hseam
+  refine ⟨A'', D1, D2, D3, B'', htri, ?_, ?_, ?_⟩
+  · have e : (A''.toWord ++ D1.toWord) ++ W.toWord = (L ++ (a ^ (M - K)).toWord) ++ W.toWord := by
+      rw [← hseam.1, hAw, hWw]
+    exact List.append_cancel_right e
+  · have e : (W⁻¹).toWord ++ R = (W⁻¹).toWord ++ (D2.toWord ++ B''.toWord) := by
+      rw [← hBw, hseam.2.1, List.append_assoc]
+    exact List.append_cancel_left e
+  · rw [← cor35_both hS hi', hcan]
+
 end Stage
 
 end ART
 
-#print axioms ART.rem422
-#print axioms ART.cor37_pair
+#print axioms ART.lemma424
