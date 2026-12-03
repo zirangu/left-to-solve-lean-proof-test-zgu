@@ -2577,8 +2577,64 @@ lemma lemma424 (hS : Stage can Rel r) {i : ℕ} (hi : i + 1 ≤ r) {a : F} (ha :
     exact List.append_cancel_left e
   · rw [← cor35_both hS hi', hcan]
 
+/-- A τ-free (modulo rank i) suffix D of L a^N (N ≥ τ, a^n ∉ Rel_0 ∪ … ∪ Rel_i) lies inside the last
+τ periods: L a^N = L w0 D with w0 a prefix of a^N of length > (N - τ)|a|. -/
+lemma free_suffix_pow {i : ℕ} {a : F} (hap : IsPrimitive a) (hac : CycRed a)
+    (han : a ^ nE ∉ RelU Rel 0 i) {N : ℕ} (hN : tau ≤ N) {D Lt : F} (hfree : FreeMod Rel tau i D)
+    {L : List (Fin 2 × Bool)} (h : Lt.toWord ++ D.toWord = L ++ (a ^ N).toWord) :
+    ∃ w0 : List (Fin 2 × Bool), Lt.toWord = L ++ w0 ∧ w0 <+: (a ^ N).toWord ∧
+      (N - tau) * a.toWord.length < w0.length := by
+  have hW : (a ^ N).toWord = (a ^ (N - tau)).toWord ++ (a ^ tau).toWord := by
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add, Nat.sub_add_cancel hN]
+  have hsufW : (a ^ tau).toWord <:+ L ++ (a ^ N).toWord :=
+    ⟨L ++ (a ^ (N - tau)).toWord, by rw [hW]; simp [List.append_assoc]⟩
+  have hsufD : D.toWord <:+ L ++ (a ^ N).toWord := ⟨Lt.toWord, h⟩
+  have hDlt : D.toWord.length < (a ^ tau).toWord.length := by
+    by_contra hle
+    push_neg at hle
+    apply hfree a hap (fun hm => han (relU_mono (by omega) le_rfl hm))
+    exact (List.suffix_of_suffix_length_le hsufW hsufD hle).isInfix
+  rw [length_pow_of_cycRed hac] at hDlt
+  have hDN : D.toWord.length ≤ (a ^ N).toWord.length := by
+    rw [length_pow_of_cycRed hac]
+    exact le_trans hDlt.le (Nat.mul_le_mul_right _ hN)
+  obtain ⟨w0, hw0⟩ := List.suffix_of_suffix_length_le hsufD (List.suffix_append _ _) hDN
+  refine ⟨w0, ?_, ⟨D.toWord, hw0⟩, ?_⟩
+  · have e : Lt.toWord ++ D.toWord = (L ++ w0) ++ D.toWord := by
+      rw [h, ← hw0, List.append_assoc]
+    exact List.append_cancel_right e
+  · have hl := congrArg List.length hw0
+    rw [List.length_append, length_pow_of_cycRed hac] at hl
+    rw [Nat.sub_mul]
+    have : tau * a.toWord.length ≤ N * a.toWord.length := Nat.mul_le_mul_right _ hN
+    omega
+
+/-- Lemma 4.24 with its "furthermore" clause (integral-period form): additionally L~ = L w0 for a
+prefix w0 of a^(M-K) with |w0| > (M - K - τ)|a|. -/
+lemma lemma424_full (hS : Stage can Rel r) {i : ℕ} (hi : i + 1 ≤ r) {a : F}
+    (ha : a ^ nE ∈ Rel (i + 1))
+    {L R S1 S2 : List (Fin 2 × Bool)} {M K : ℕ} (hK : 2 * tau ≤ K) (hMK : K + tau ≤ M)
+    (hP : ∃ C ∈ Can can i, C.toWord = L ++ (a ^ M).toWord ++ S1)
+    (hQ : ∃ C ∈ Can can i, C.toWord = S2 ++ ((a⁻¹) ^ K).toWord ++ R)
+    (hmax : ∀ l p q rest, a.toWord = l ++ [p] → R = q :: rest → ¬ (p.1 = q.1 ∧ p.2 ≠ q.2)) :
+    ∃ (D1 D2 D3 R' : F) (w0 : List (Fin 2 × Bool)), CanTri Rel i D1 D2 D3 ∧
+      w0 ++ D1.toWord = (a ^ (M - K)).toWord ∧
+      (M - K - tau) * a.toWord.length < w0.length ∧ R = D2.toWord ++ R'.toWord ∧
+      (can i (FreeGroup.mk (L ++ (a ^ M).toWord) * FreeGroup.mk (((a⁻¹) ^ K).toWord ++ R))).toWord =
+        L ++ w0 ++ D3.toWord ++ R'.toWord := by
+  obtain ⟨hap, hac, -⟩ := rel_root hS (by omega) hi ha
+  have han : a ^ nE ∉ RelU Rel 0 i := by
+    have := rel_not_lower hS (by omega) hi ha; simpa using this
+  obtain ⟨Lt, D1, D2, D3, R', htri, hsplit, hR, hcan⟩ := lemma424 hS hi ha hK hMK hP hQ hmax
+  obtain ⟨w0, hLt, -, hlen⟩ := free_suffix_pow hap hac han (by omega) htri.1 hsplit
+  refine ⟨D1, D2, D3, R', w0, htri, ?_, hlen, hR, ?_⟩
+  · rw [hLt, List.append_assoc] at hsplit
+    exact List.append_cancel_left hsplit
+  · rw [hcan, hLt]
+
 end Stage
 
 end ART
 
-#print axioms ART.lemma424
+#print axioms ART.lemma424_full
