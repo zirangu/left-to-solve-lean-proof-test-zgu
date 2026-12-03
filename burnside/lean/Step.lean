@@ -2163,8 +2163,53 @@ lemma cor37_right (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : I
     rw [FreeGroup.toWord_inv, pow_inv_toWord]
     simp [FreeGroup.invRev_append, FreeGroup.invRev_invRev, List.append_assoc]
 
+/-- Corollary 3.8: inserting M ≡ a^α inside a power a^(N1+N2) (N1 + N2 ≥ τ) of a canonical word
+L a^(N1+N2) R gives canonical form L a^(N1+N2+α) R. Here M is an arbitrary element (Can_{-1}),
+α ∈ ℤ, and K = N1 + N2 + α is assumed to be at least τ. -/
+lemma cor38 (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (hac : CycRed a) (han : a ^ nE ∉ RelU Rel 0 i) {L R : List (Fin 2 × Bool)} {N1 N2 K : ℕ}
+    (hN : tau ≤ N1 + N2) (hC : ∃ C ∈ Can can i, C.toWord = L ++ (a ^ (N1 + N2)).toWord ++ R)
+    {M : F} {α : ℤ} (hM : M * (a ^ α)⁻¹ ∈ Clo Rel i) (hK : (K : ℤ) = N1 + N2 + α)
+    (hKt : tau ≤ K) :
+    (can i (FreeGroup.mk L * a ^ N1 * M * a ^ N2 * FreeGroup.mk R)).toWord =
+      L ++ (a ^ K).toWord ++ R := by
+  obtain ⟨C, hCcan, hCw⟩ := hC
+  have hW : ∀ P Q : ℕ, (a ^ (P + Q)).toWord = (a ^ P).toWord ++ (a ^ Q).toWord := by
+    intro P Q
+    rw [cycRed_pow_toWord hac, cycRed_pow_toWord hac, cycRed_pow_toWord hac, ← List.flatten_append,
+      ← List.replicate_add]
+  have e1 : (a ^ (N1 + N2)).toWord = (a ^ tau).toWord ++ (a ^ (N1 + N2 - tau)).toWord := by
+    rw [← hW, Nat.add_sub_cancel' hN]
+  have e2 : (a ^ (N1 + N2)).toWord = (a ^ (N1 + N2 - tau)).toWord ++ (a ^ tau).toWord := by
+    rw [← hW, Nat.sub_add_cancel hN]
+  have h11 := (hS.2.2 i hi).2.2.2.2.1
+  obtain ⟨D, hDcan, hDw⟩ := h11 a L ((a ^ (N1 + N2 - tau)).toWord ++ R)
+    (L ++ (a ^ (N1 + N2 - tau)).toWord) R hap han
+    ⟨C, hCcan, by rw [hCw, e1]; simp [List.append_assoc]⟩
+    ⟨C, hCcan, by rw [hCw, e2]; simp [List.append_assoc]⟩ K hKt
+  have h68 := (hS.2.2 i hi).2.2.1
+  have hN' : (Clo Rel i).Normal := Subgroup.normalClosure_normal
+  have hDeq : D * (FreeGroup.mk L * a ^ N1 * M * a ^ N2 * FreeGroup.mk R)⁻¹ ∈ Clo Rel i := by
+    have hDm : D = FreeGroup.mk L * a ^ (K : ℤ) * FreeGroup.mk R := by
+      rw [← FreeGroup.mk_toWord (x := D), hDw, ← FreeGroup.mul_mk, ← FreeGroup.mul_mk,
+        FreeGroup.mk_toWord, zpow_natCast]
+    have hpow : a ^ (K : ℤ) = a ^ (N1 : ℤ) * a ^ α * a ^ (N2 : ℤ) := by
+      rw [← zpow_add, ← zpow_add, hK]; congr 1; ring
+    have hM' : a ^ α * M⁻¹ ∈ Clo Rel i := by
+      have := Subgroup.inv_mem _ hM
+      simpa [mul_inv_rev] using this
+    rw [hDm, hpow, ← zpow_natCast a N1, ← zpow_natCast a N2]
+    have e : FreeGroup.mk L * (a ^ (N1 : ℤ) * a ^ α * a ^ (N2 : ℤ)) * FreeGroup.mk R *
+        (FreeGroup.mk L * a ^ (N1 : ℤ) * M * a ^ (N2 : ℤ) * FreeGroup.mk R)⁻¹ =
+        (FreeGroup.mk L * a ^ (N1 : ℤ)) * (a ^ α * M⁻¹) * (FreeGroup.mk L * a ^ (N1 : ℤ))⁻¹ := by
+      group
+    rw [e]
+    exact hN'.conj_mem _ hM' _
+  have hcan := (h68.2.2.1 _ _).mp hDeq
+  rw [← hcan, h68.1 D hDcan, hDw]
+
 end Stage
 
 end ART
 
-#print axioms ART.cor37_right
+#print axioms ART.cor38
