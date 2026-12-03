@@ -39,6 +39,7 @@ That step (paper Sections 4–7) is most of the paper and is not formalized.
 | `Invariant.lean` | Vocabulary and the invariant `Stage can Rel r`: IH 1–13 (Section 3), relator definitions (Section 4.3), Lemma 7.24; base/step/limit split and its recursion glue `split_main` |
 | `BaseCase.lean` | `ART.base : Stage can0 Rel0 1` (Proposition 4.1), incl. maximal cancellation and pumping lemmas |
 | `Limit.lean` | Tower of stages; `limit_glue` (Thm 8.1 + Rem 8.8), `lemma81`, `prop82`, `lemma85`, `prop86`, `cor87`, `limit_holds` |
+| `Step.lean` | Induction step, first layer: Lemma 4.9 (Fine–Wilf in the free group), relator shape, Lemmas 4.3, 4.5, 4.7, 4.10, Cor 4.6, 4.11 — IH 3 and IH 5 at the new rank (`ih3_new`, `ih5_upto`), Cor 3.5 |
 | `All.lean` | Invariant + base + limit + the inlined (filing-format) split: `base_closes_H1`, `limit_closes_H3`, `target_of_step` |
 | `CubeLemma.lean` | A factor of pᵏ of length ≥ 3·\|p\| contains a nonempty cube |
 | `PositiveProducts.lean` | A product of positive generators is freely reduced |
@@ -67,6 +68,10 @@ lake env lean path/to/File.lean
 - The Λ-measure bound n/2 − 5τ − 2 = 256.5 is written `2|u| ≤ 513|a|`.
 - IH 13's conjugacy is `Ã ≡ g A g⁻¹` modulo the relator closure.
 - Lemma 7.24 is stated with a separate threshold M₀ and shift γ for the periodic form, matching IH 13's shape.
-- Stage r includes the definition of Rel_r, since canonical triangles of rank r − 1 refer to it.
+- Stage r includes the definition of Rel_r.
+- Canonical triangles of rank i are taken τ-free **modulo rank i**. Def 3.6 of the paper prints
+  "modulo rank i + 1", but Cor 3.10, Lemma 4.25, Cor 4.29 and Section 7 all use the rank-i property
+  (e.g. rank r − 1 sides are "τ-free of rank r", and "E₁ is τ-free modulo rank r − 1"); with i + 1 the
+  induction step would not follow. This looks like a misprint in the paper.
 
 Lean code in this folder is released under the Apache License 2.0.

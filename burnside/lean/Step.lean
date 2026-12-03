@@ -89,9 +89,10 @@ def IH6789 (can : ℕ → F → F) (Rel : ℕ → Set F) (i : ℕ) : Prop :=
 def FreeMod (Rel : ℕ → Set F) (α i : ℕ) (A : F) : Prop :=
   ∀ a : F, IsPrimitive a → a ^ nE ∉ RelU Rel 1 i → ¬ (a ^ α).toWord <:+: A.toWord
 
-/-- Definition 3.6: canonical triangle of rank i. -/
+/-- Definition 3.6: canonical triangle of rank i. The paper prints τ-free modulo rank i + 1; its uses
+(Cor 3.10, Lemma 4.25, Section 7) require τ-free modulo rank i, which is used here. -/
 def CanTri (Rel : ℕ → Set F) (i : ℕ) (D1 D2 D3 : F) : Prop :=
-  FreeMod Rel tau (i + 1) D1 ∧ FreeMod Rel tau (i + 1) D2 ∧ FreeMod Rel tau (i + 1) D3 ∧
+  FreeMod Rel tau i D1 ∧ FreeMod Rel tau i D2 ∧ FreeMod Rel tau i D3 ∧
   D1 * D2 * D3⁻¹ ∈ Clo Rel i
 
 /-- `A = A'·D1·X`, `B = X⁻¹·D2·B'` as reduced words, with `X·X⁻¹` the maximal cancellation in `A·B`. -/
@@ -404,7 +405,7 @@ lemma clo_congr {Rel Rel' : ℕ → Set F} {m : ℕ} (h : ∀ j ≤ m, Rel' j = 
 lemma canTri_congr {Rel Rel' : ℕ → Set F} {i : ℕ} (h : ∀ j ≤ i + 1, Rel' j = Rel j)
     (D1 D2 D3 : F) : CanTri Rel' i D1 D2 D3 ↔ CanTri Rel i D1 D2 D3 := by
   unfold CanTri FreeMod
-  rw [relU_congr h 1 (i + 1) le_rfl, clo_congr h i (by omega)]
+  rw [relU_congr h 1 i (by omega), clo_congr h i (by omega)]
 
 lemma seam_list_aux {P Q P2 Q2 x y : List (Fin 2 × Bool)} (hA : P ++ x = P2 ++ y)
     (hB : FreeGroup.invRev x ++ Q = FreeGroup.invRev y ++ Q2) (hle : x.length ≤ y.length)
@@ -1972,10 +1973,38 @@ lemma ih3_new (hS : Stage can Rel r) (hr : 1 ≤ r) : IH3 Rel r := by
     rw [hxy] at hy
     exact ⟨x, (rel_root hS hr le_rfl hy).1, hxy⟩
 
+
+/-! ### Section 3 toolkit at ranks below r -/
+
+/-- IH 6 on the range: canonical words are fixed. -/
+lemma stage_fix (hS : Stage can Rel r) {i : ℕ} (hi : i < r) (A : F) : can i (can i A) = can i A :=
+  (hS.2.2 i hi).2.2.1.1 _ ⟨A, rfl⟩
+
+/-- A word is equivalent to its canonical form modulo the relators of rank ≤ i (Remark 3.4). -/
+lemma stage_equiv (hS : Stage can Rel r) {i : ℕ} (hi : i < r) (A : F) :
+    can i A * A⁻¹ ∈ Clo Rel i :=
+  ((hS.2.2 i hi).2.2.1.2.2.1 _ _).mpr (stage_fix hS hi A)
+
+/-- Corollary 3.5: canonical forms of products may be taken factorwise. -/
+lemma cor35_left (hS : Stage can Rel r) {i : ℕ} (hi : i < r) (A B : F) :
+    can i (can i A * B) = can i (A * B) := by
+  apply ((hS.2.2 i hi).2.2.1.2.2.1 _ _).mp
+  have e : (can i A * B) * (A * B)⁻¹ = can i A * A⁻¹ := by group
+  rw [e]; exact stage_equiv hS hi A
+
+lemma cor35_right (hS : Stage can Rel r) {i : ℕ} (hi : i < r) (A B : F) :
+    can i (A * can i B) = can i (A * B) := by
+  apply ((hS.2.2 i hi).2.2.1.2.2.1 _ _).mp
+  have hN : (Clo Rel i).Normal := Subgroup.normalClosure_normal
+  have e : (A * can i B) * (A * B)⁻¹ = A * (can i B * B⁻¹) * A⁻¹ := by group
+  rw [e]; exact hN.conj_mem _ (stage_equiv hS hi B) A
+
+lemma cor35_both (hS : Stage can Rel r) {i : ℕ} (hi : i < r) (A B : F) :
+    can i (can i A * can i B) = can i (A * B) := by
+  rw [cor35_left hS hi, cor35_right hS hi]
+
 end Stage
 
 end ART
 
-#print axioms ART.rel_rot
-#print axioms ART.rel_shift
-#print axioms ART.ih3_new
+#print axioms ART.cor35_both

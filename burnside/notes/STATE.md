@@ -285,3 +285,8 @@ depend on the WHOLE paper: Rel_i, Can_i, can_k, certification sequences, IH 1..1
   ==> Of the stage-(r+1) clauses at rank r, IH3 and IH5 (all pairs up to r) are DONE; RelDef r is given by Stage r.
   Everything else at rank r (IH1/2, IH4, IH6-13, IH13s, RelDef r+1) depends on the new canonical form can_r, i.e. the
   construction of Sections 4.4–6 (S2–S5). Gotcha: never `obtain ⟨x, rfl⟩` on `y = x ^ nE` (maxRecDepth); rw instead.
+- FIDELITY FIX 3: CanTri now uses FreeMod Rel tau i (rank i), not i + 1. Paper Def 3.6 prints "modulo rank i + 1"
+  but Cor 3.10 ("D τ-free of rank i + 1"), Lemma 4.25/Cor 4.29 (rank r-1 sides "τ-free of rank r") and Section 7
+  ("E1 is τ-free modulo rank r - 1") need modulo rank i. Updated ScratchIH/Base/Limit/Step/All + gen_l2 (+ regenerated
+  filing draft); canTri_congr now uses relU_congr h 1 i. ALL re-verified (std axioms). Cor 3.5 (stage) proved.
+  NEXT: Cor 3.7 (powers at the ends of canonical words), Cor 3.8–3.10, then §4.4 turns (Def 4.14–4.21, Lemma 4.24/4.25).

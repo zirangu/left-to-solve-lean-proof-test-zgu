@@ -89,9 +89,10 @@ def IH6789 (can : ℕ → F → F) (Rel : ℕ → Set F) (i : ℕ) : Prop :=
 def FreeMod (Rel : ℕ → Set F) (α i : ℕ) (A : F) : Prop :=
   ∀ a : F, IsPrimitive a → a ^ nE ∉ RelU Rel 1 i → ¬ (a ^ α).toWord <:+: A.toWord
 
-/-- Definition 3.6: canonical triangle of rank i. -/
+/-- Definition 3.6: canonical triangle of rank i. The paper prints τ-free modulo rank i + 1; its uses
+(Cor 3.10, Lemma 4.25, Section 7) require τ-free modulo rank i, which is used here. -/
 def CanTri (Rel : ℕ → Set F) (i : ℕ) (D1 D2 D3 : F) : Prop :=
-  FreeMod Rel tau (i + 1) D1 ∧ FreeMod Rel tau (i + 1) D2 ∧ FreeMod Rel tau (i + 1) D3 ∧
+  FreeMod Rel tau i D1 ∧ FreeMod Rel tau i D2 ∧ FreeMod Rel tau i D3 ∧
   D1 * D2 * D3⁻¹ ∈ Clo Rel i
 
 /-- `A = A'·D1·X`, `B = X⁻¹·D2·B'` as reduced words, with `X·X⁻¹` the maximal cancellation in `A·B`. -/
@@ -632,7 +633,7 @@ lemma clo_congr {Rel Rel' : ℕ → Set F} {m : ℕ} (h : ∀ j ≤ m, Rel' j = 
 lemma canTri_congr {Rel Rel' : ℕ → Set F} {i : ℕ} (h : ∀ j ≤ i + 1, Rel' j = Rel j)
     (D1 D2 D3 : F) : CanTri Rel' i D1 D2 D3 ↔ CanTri Rel i D1 D2 D3 := by
   unfold CanTri FreeMod
-  rw [relU_congr h 1 (i + 1) le_rfl, clo_congr h i (by omega)]
+  rw [relU_congr h 1 i (by omega), clo_congr h i (by omega)]
 
 lemma seam_list_aux {P Q P2 Q2 x y : List (Fin 2 × Bool)} (hA : P ++ x = P2 ++ y)
     (hB : FreeGroup.invRev x ++ Q = FreeGroup.invRev y ++ Q2) (hle : x.length ≤ y.length)
@@ -1294,7 +1295,7 @@ def H1 : Prop :=
     let FreeMod : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → ℕ → FreeGroup (Fin 2) → Prop := fun Rel α i A =>
       ∀ a : FreeGroup (Fin 2), IsPrimitive a → a ^ 667 ∉ RelU Rel 1 i → ¬ (a ^ α).toWord <:+: A.toWord
     let CanTri : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → Prop := fun Rel i D1 D2 D3 =>
-      FreeMod Rel 15 (i + 1) D1 ∧ FreeMod Rel 15 (i + 1) D2 ∧ FreeMod Rel 15 (i + 1) D3 ∧
+      FreeMod Rel 15 i D1 ∧ FreeMod Rel 15 i D2 ∧ FreeMod Rel 15 i D3 ∧
       D1 * D2 * D3⁻¹ ∈ Clo Rel i
     let Seam : FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → Prop :=
       fun A B A' D1 D2 B' X =>
@@ -1391,7 +1392,7 @@ def H2 : Prop :=
     let FreeMod : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → ℕ → FreeGroup (Fin 2) → Prop := fun Rel α i A =>
       ∀ a : FreeGroup (Fin 2), IsPrimitive a → a ^ 667 ∉ RelU Rel 1 i → ¬ (a ^ α).toWord <:+: A.toWord
     let CanTri : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → Prop := fun Rel i D1 D2 D3 =>
-      FreeMod Rel 15 (i + 1) D1 ∧ FreeMod Rel 15 (i + 1) D2 ∧ FreeMod Rel 15 (i + 1) D3 ∧
+      FreeMod Rel 15 i D1 ∧ FreeMod Rel 15 i D2 ∧ FreeMod Rel 15 i D3 ∧
       D1 * D2 * D3⁻¹ ∈ Clo Rel i
     let Seam : FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → Prop :=
       fun A B A' D1 D2 B' X =>
@@ -1491,7 +1492,7 @@ def H3 : Prop :=
     let FreeMod : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → ℕ → FreeGroup (Fin 2) → Prop := fun Rel α i A =>
       ∀ a : FreeGroup (Fin 2), IsPrimitive a → a ^ 667 ∉ RelU Rel 1 i → ¬ (a ^ α).toWord <:+: A.toWord
     let CanTri : (ℕ → Set (FreeGroup (Fin 2))) → ℕ → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → Prop := fun Rel i D1 D2 D3 =>
-      FreeMod Rel 15 (i + 1) D1 ∧ FreeMod Rel 15 (i + 1) D2 ∧ FreeMod Rel 15 (i + 1) D3 ∧
+      FreeMod Rel 15 i D1 ∧ FreeMod Rel 15 i D2 ∧ FreeMod Rel 15 i D3 ∧
       D1 * D2 * D3⁻¹ ∈ Clo Rel i
     let Seam : FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → FreeGroup (Fin 2) → Prop :=
       fun A B A' D1 D2 B' X =>
@@ -1582,7 +1583,6 @@ theorem main : H1 → H2 → H3 → Target := by
   intro hB hS hL
   exact tower _ _ (hB _ rfl) (hS _ rfl) (hL _ rfl)
 
-/-- What remains: the induction step alone gives the theorem. -/
 theorem target_of_step : H2 → Target := fun hS => main base_closes_H1 hS limit_closes_H3
 
 end L2Test

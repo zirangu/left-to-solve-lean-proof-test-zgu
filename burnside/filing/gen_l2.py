@@ -54,7 +54,7 @@ BLOCK = f"""
   let FreeMod : ({RELT}) → ℕ → ℕ → {FG} → Prop := fun Rel α i A =>
     ∀ a : {FG}, IsPrimitive a → a ^ 667 ∉ RelU Rel 1 i → ¬ (a ^ α).toWord <:+: A.toWord
   let CanTri : ({RELT}) → ℕ → {FG} → {FG} → {FG} → Prop := fun Rel i D1 D2 D3 =>
-    FreeMod Rel 15 (i + 1) D1 ∧ FreeMod Rel 15 (i + 1) D2 ∧ FreeMod Rel 15 (i + 1) D3 ∧
+    FreeMod Rel 15 i D1 ∧ FreeMod Rel 15 i D2 ∧ FreeMod Rel 15 i D3 ∧
     D1 * D2 * D3⁻¹ ∈ Clo Rel i
   let Seam : {FG} → {FG} → {FG} → {FG} → {FG} → {FG} → {FG} → Prop :=
     fun A B A' D1 D2 B' X =>
@@ -170,7 +170,8 @@ def emit(mode):
                 "hypotheses IH 1–13 of Section 3 for ranks below r together with the relator definitions\n"
                 "of Section 4.3 and the inter-rank Lemma 7.24 used in Section 8. Modelling choices: words are free-group elements read via `toWord`;\n"
                 "`can i` is the canonical form of rank i extended to all words; IH 5 is stated for\n"
-                "distinct relators; the Λ-measure bound n/2 - 5τ - 2 = 256.5 is written 2|u| ≤ 513|a|.\n-/\n\n"
+                "distinct relators; canonical triangles of rank i are τ-free modulo rank i (the paper prints i + 1,\n"
+                "but its proofs use rank i); the Λ-measure bound n/2 - 5τ - 2 = 256.5 is written 2|u| ≤ 513|a|.\n-/\n\n"
                 "namespace OMA.R_BoundedBurnsideProblem_bounded_burnside_problem_R1_H1_R1_H2_R1_H1_R1\n\n")
         tgt = ""
         tail = "\nend OMA.R_BoundedBurnsideProblem_bounded_burnside_problem_R1_H1_R1_H2_R1_H1_R1\n"
