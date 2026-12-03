@@ -2368,8 +2368,106 @@ lemma rem413_unique (hS : Stage can Rel r) {j : ℕ} (h1 : 1 ≤ j) (hj : j ≤ 
     (hlen : (tau + 1) * x.toWord.length ≤ u.length) : x ^ nE = y ^ nE :=
   rem413 hS h1 hj hx hy hux huy (le_trans (Nat.mul_le_mul_left _ (min_le_left _ _)) hlen)
 
+/-- A factor of X^K is a prefix of a power of the cyclic shift (drop r X)(take r X). -/
+lemma infix_pow_rot (X w : List (Fin 2 × Bool)) (K : ℕ) (hX : X ≠ [])
+    (hw : w <:+: (List.replicate K X).flatten) :
+    ∃ r, r ≤ X.length ∧ ∃ M, w <+: (List.replicate M (X.drop r ++ X.take r)).flatten := by
+  obtain ⟨pre, q, h⟩ := hw
+  set n := X.length with hn
+  have hn0 : 0 < n := List.length_pos_iff.mpr hX
+  set p := pre.length with hp
+  have hd : w <+: (List.replicate K X).flatten.drop p := ⟨q, by rw [← h]; simp [p, List.append_assoc]⟩
+  refine ⟨p % n, (Nat.mod_lt _ hn0).le, K - p / n, hd.trans ?_⟩
+  rcases Nat.lt_or_ge (p / n) K with hlt | hge
+  · obtain ⟨M', hM'⟩ : ∃ M', K = p / n + (M' + 1) := ⟨K - p / n - 1, by omega⟩
+    have hK : (List.replicate K X).flatten =
+        (List.replicate (p / n) X).flatten ++ (X ++ (List.replicate M' X).flatten) := by
+      rw [hM', List.replicate_add, List.flatten_append, List.replicate_succ, List.flatten_cons]
+    have hL1 : ((List.replicate (p / n) X).flatten).length = p / n * n := by simp [n]
+    have hdm := Nat.div_add_mod' p n
+    rw [hK, List.drop_append, List.drop_eq_nil_of_le (by rw [hL1]; omega),
+      List.nil_append, hL1, show p - p / n * n = p % n by omega,
+      List.drop_append_of_le_length (Nat.mod_lt _ hn0).le, show K - p / n = M' + 1 by omega,
+      ← rot_pow (X.take (p % n)) (X.drop (p % n)) M', List.take_append_drop]
+    exact List.prefix_append _ _
+  · rw [List.drop_eq_nil_of_le]
+    · exact List.nil_prefix
+    · have : K * n ≤ p := by
+        have := Nat.div_add_mod' p n
+        have := Nat.mul_le_mul_right n hge
+        omega
+      simpa [n] using this
+
+/-- Cut a prefix of a power of a cyclically reduced word down to a prefix of its n-th power. -/
+lemma prefix_take_pow {z : F} (hzc : CycRed z) {u : List (Fin 2 × Bool)} {M m : ℕ}
+    (hu : u <+: (z ^ M).toWord) (hm : m ≤ u.length) (hmz : m ≤ nE * z.toWord.length) :
+    u.take m <+: (z ^ nE).toWord := by
+  have hlu := hu.length_le
+  rw [length_pow_of_cycRed hzc] at hlu
+  have e := pow_take_eq (K := M) (L := nE) hzc (by omega) hmz
+  rw [take_eq_of_prefix hu hm, e]
+  exact List.take_prefix _ _
+
+/-- IH 5 within rank j for arbitrary powers: a common prefix of powers of two distinct rank-j
+relators x^n ≠ y^n with |x| ≤ |y| is shorter than min((τ+1)|x|, 2|y|). -/
+lemma overlap_pow (hS : Stage can Rel r) {j : ℕ} (h1 : 1 ≤ j) (hj : j ≤ r) {x y : F}
+    (hx : x ^ nE ∈ Rel j) (hy : y ^ nE ∈ Rel j) (hne : x ^ nE ≠ y ^ nE)
+    (hle : x.toWord.length ≤ y.toWord.length) {c : List (Fin 2 × Bool)} {K L : ℕ}
+    (hcx : c <+: (x ^ K).toWord) (hcy : c <+: (y ^ L).toWord) :
+    c.length < min ((tau + 1) * x.toWord.length) (2 * y.toWord.length) := by
+  obtain ⟨-, hxc, -⟩ := rel_root hS h1 hj hx
+  obtain ⟨-, hyc, -⟩ := rel_root hS h1 hj hy
+  by_contra hcon
+  push_neg at hcon
+  set m := min ((tau + 1) * x.toWord.length) (2 * y.toWord.length) with hm
+  have hmx : m ≤ nE * x.toWord.length := by
+    have : m ≤ (tau + 1) * x.toWord.length := min_le_left _ _
+    have : (tau + 1) * x.toWord.length ≤ nE * x.toWord.length :=
+      Nat.mul_le_mul_right _ (by unfold nE tau; omega)
+    omega
+  have hmy : m ≤ nE * y.toWord.length := by
+    have : m ≤ 2 * y.toWord.length := min_le_right _ _
+    have : 2 * y.toWord.length ≤ nE * y.toWord.length :=
+      Nat.mul_le_mul_right _ (by unfold nE; omega)
+    omega
+  have := ((ih5_same hS h1 hj) x y _ hx hy hne (prefix_take_pow hxc hcx hcon hmx)
+    (prefix_take_pow hyc hcy hcon hmy)).2 rfl hle
+  rw [List.length_take, min_eq_left hcon] at this
+  exact lt_irrefl _ this
+
+/-- Corollary 4.19 (abstract form): let c be a factor of a power of a rank-j relator root x and a
+prefix of a power of a rank-j relator root y, with |x| ≤ |y|. If no cyclic shift of x^n equals y^n
+(this is what maximality of u1 and u2 ⊄ u1 give in the paper), then |c| < min((τ+1)|x|, 2|y|). -/
+lemma cor419 (hS : Stage can Rel r) {j : ℕ} (h1 : 1 ≤ j) (hj : j ≤ r) {x y : F}
+    (hx : x ^ nE ∈ Rel j) (hy : y ^ nE ∈ Rel j)
+    (hshift : ∀ s t, x.toWord = s ++ t → FreeGroup.mk (t ++ s) ^ nE ≠ y ^ nE)
+    (hle : x.toWord.length ≤ y.toWord.length) {c : List (Fin 2 × Bool)} {K L : ℕ}
+    (hcx : c <:+: (x ^ K).toWord) (hcy : c <+: (y ^ L).toWord) :
+    c.length < min ((tau + 1) * x.toWord.length) (2 * y.toWord.length) := by
+  obtain ⟨hxp, hxc, -⟩ := rel_root hS h1 hj hx
+  have hX : x.toWord ≠ [] := fun h => hxp.1 (FreeGroup.toWord_eq_nil_iff.mp h)
+  rw [cycRed_pow_toWord hxc] at hcx
+  obtain ⟨k, hk, M, hM⟩ := infix_pow_rot _ _ _ hX hcx
+  set s := x.toWord.take k
+  set t := x.toWord.drop k
+  have hst : x.toWord = s ++ t := (List.take_append_drop _ _).symm
+  set x' := FreeGroup.mk (t ++ s) with hx'
+  have hx'r : x' ^ nE ∈ Rel j := rel_rot hS h1 hj hx hst
+  have hX2 : FreeGroup.IsReduced (List.replicate 2 x.toWord).flatten :=
+    ((isCycRed_of_cycRed hxc).flatten_replicate 2).isReduced
+  have hred : FreeGroup.IsReduced (t ++ s) :=
+    hX2.infix ⟨s, t, by rw [hst]; simp [List.replicate_succ, List.append_assoc]⟩
+  have hx'w : x'.toWord = t ++ s := by rw [hx', FreeGroup.toWord_mk, hred.reduce_eq]
+  obtain ⟨-, hx'c, -⟩ := rel_root hS h1 hj hx'r
+  have hlen' : x'.toWord.length = x.toWord.length := by
+    rw [hx'w, hst]; simp [Nat.add_comm]
+  have hcx' : c <+: (x' ^ M).toWord := by
+    rw [cycRed_pow_toWord hx'c, hx'w]; exact hM
+  have := overlap_pow hS h1 hj hx'r hy (hshift s t hst) (by omega) hcx' hcy
+  rwa [hlen'] at this
+
 end Stage
 
 end ART
 
-#print axioms ART.rem413_unique
+#print axioms ART.cor419
