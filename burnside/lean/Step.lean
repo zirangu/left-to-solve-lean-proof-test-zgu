@@ -2466,8 +2466,47 @@ lemma cor419 (hS : Stage can Rel r) {j : ℕ} (h1 : 1 ≤ j) (hj : j ≤ r) {x y
   have := overlap_pow hS h1 hj hx'r hy (hshift s t hst) (by omega) hcx' hcy
   rwa [hlen'] at this
 
+/-- Remark 4.22(i): for a = a1 a2 and its cyclic shift a2 a1, (a1 a2)^m a1 = a1 (a2 a1)^m (m ∈ ℤ);
+multiplication by a power of a can be moved across a fractional power using the cyclic shift. -/
+lemma rem422 (a1 a2 : F) (m : ℤ) : (a1 * a2) ^ m * a1 = a1 * (a2 * a1) ^ m := by
+  have h : SemiconjBy a1 (a2 * a1) (a1 * a2) := by
+    unfold SemiconjBy; simp [mul_assoc]
+  exact (h.zpow_right m).symm
+
+/-- Corollary 3.7, both claims with one word X (the form used in Lemma 4.24):
+can_i(L a^N) = L a^(N-τ) X and can_i(a^(-N) R) = X⁻¹ a^(-(N-τ)) R. -/
+lemma cor37_pair (hS : Stage can Rel r) {i : ℕ} (hi : i < r) {a : F} (hap : IsPrimitive a)
+    (hac : CycRed a) (han : a ^ nE ∉ RelU Rel 0 i) {L0 M0 : List (Fin 2 × Bool)} {N0 : ℕ}
+    (hN0 : 2 * tau ≤ N0) (hC0 : ∃ C ∈ Can can i, C.toWord = L0 ++ (a ^ N0).toWord ++ M0) :
+    ∃ X : F, X * (a ^ tau)⁻¹ ∈ Clo Rel i ∧
+      (∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 2 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ (a ^ N).toWord ++ M) →
+        (can i (FreeGroup.mk (L ++ (a ^ N).toWord))).toWord =
+          L ++ (a ^ (N - tau)).toWord ++ X.toWord) ∧
+      (∀ (L M : List (Fin 2 × Bool)) (N : ℕ), 2 * tau ≤ N →
+        (∃ C ∈ Can can i, C.toWord = L ++ ((a⁻¹) ^ N).toWord ++ M) →
+        (can i (FreeGroup.mk (((a⁻¹) ^ N).toWord ++ M))).toWord =
+          (X⁻¹).toWord ++ ((a⁻¹) ^ (N - tau)).toWord ++ M) := by
+  obtain ⟨X, hXeq, hX⟩ := cor37 hS hi hap hac han hN0 hC0
+  refine ⟨X, hXeq, hX, fun L M N hN hC => ?_⟩
+  have hinst : ∃ C ∈ Can can i,
+      C.toWord = FreeGroup.invRev M ++ (a ^ N).toWord ++ FreeGroup.invRev L := by
+    obtain ⟨C, hC, hCw⟩ := hC
+    refine ⟨C⁻¹, can_inv_mem hS hi hC, ?_⟩
+    rw [FreeGroup.toWord_inv, hCw, pow_inv_toWord]
+    simp [FreeGroup.invRev_append, FreeGroup.invRev_invRev, List.append_assoc]
+  have h7 := (hS.2.2 i hi).2.2.1.2.1
+  have hXi := hX (FreeGroup.invRev M) (FreeGroup.invRev L) N hN hinst
+  have hmk : FreeGroup.mk (((a⁻¹) ^ N).toWord ++ M) =
+      (FreeGroup.mk (FreeGroup.invRev M ++ (a ^ N).toWord))⁻¹ := by
+    rw [FreeGroup.inv_mk, FreeGroup.invRev_append, FreeGroup.invRev_invRev, pow_inv_toWord]
+  rw [hmk, h7, FreeGroup.toWord_inv, hXi]
+  rw [FreeGroup.toWord_inv, pow_inv_toWord]
+  simp [FreeGroup.invRev_append, FreeGroup.invRev_invRev, List.append_assoc]
+
 end Stage
 
 end ART
 
-#print axioms ART.cor419
+#print axioms ART.rem422
+#print axioms ART.cor37_pair
